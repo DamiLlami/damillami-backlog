@@ -4310,12 +4310,6 @@
   }
 
   /* Dead items badge */
-  .dead-badge {
-    font-family: 'JetBrains Mono', monospace; font-size: 10px;
-    padding: 2px 7px; border-radius: 6px;
-    background: rgba(120,120,120,0.12); color: #888;
-    border: 1px solid rgba(120,120,120,0.2);
-  }
   /* Stalled badge */
   .stalled-badge {
     font-family: 'JetBrains Mono', monospace; font-size: 10px;
@@ -4974,8 +4968,11 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
   }
+  .card-top > .card-content { flex: 1 1 140px; min-width: 140px; }
+  .card-top > .card-actions { margin-left: auto; }
 
   /* Cover art thumbnail to the left of title */
   .card-thumb {
@@ -7535,6 +7532,18 @@
   #addStatusSelect.status-played      { border-color: #27AE60; background-color: rgba(39,174,96,0.08); }
   #addStatusSelect.status-dnf         { border-color: #8B0000; background-color: rgba(139,0,0,0.08); }
 
+  .add-title-row { display: flex; gap: 8px; align-items: stretch; }
+  .add-title-row .add-title-input { flex: 1; min-width: 0; width: auto; }
+  .add-go-btn {
+    flex: 0 0 auto; padding: 0 18px; border-radius: 10px; border: none;
+    background: var(--copper); color: var(--bg);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+    transition: background 0.15s, transform 0.1s, opacity 0.15s;
+  }
+  .add-go-btn:hover { background: var(--gold); }
+  .add-go-btn:active { transform: scale(0.97); }
+  .add-go-btn:disabled { opacity: 0.5; cursor: default; }
   .add-title-input {
     width: 100%; box-sizing: border-box;
     padding: 10px 14px; border-radius: 10px; font-size: 14px;
@@ -7732,10 +7741,9 @@
   }
   .up-next-toggle:hover { color: var(--copper) !important; border-color: var(--copper) !important; }
   .up-next-toggle.active {
-    color: var(--copper) !important;
-    border-color: var(--copper) !important;
-    background: rgba(224,176,116,0.1) !important;
-    font-weight: 600;
+    color: var(--bg) !important;
+    background: var(--copper) !important;
+    font-weight: 700;
   }
   #settingsBackdrop.show { display: flex; align-items: center; justify-content: center; }
   .settings-shell {
@@ -10500,8 +10508,11 @@
         <option value="dnf">DNF</option>
       </select>
     </div>
-    <!-- Row 2: Title search full-width -->
-    <input type="text" id="titleInput" class="add-title-input" placeholder="Media title…" required autocomplete="off" autocapitalize="off">
+    <!-- Row 2: Title search + Go button -->
+    <div class="add-title-row">
+      <input type="text" id="titleInput" class="add-title-input" placeholder="Media title…" required autocomplete="off" autocapitalize="words" enterkeyhint="go">
+      <button type="submit" class="add-go-btn" id="addGoBtn" aria-label="Search and add">Go <span aria-hidden="true">→</span></button>
+    </div>
     <!-- Row 3: Detailed Add centered -->
     <div class="add-actions-row">
       <button type="button" class="detailed-add-btn" id="detailedAddBtn">
@@ -11198,13 +11209,6 @@
           <label class="setting-toggle"><input type="checkbox" id="showSourceBadgesToggle"><span class="setting-toggle-track"></span></label>
         </div>
 
-        <div class="setting-row">
-          <div class="setting-row-left">
-            <div class="setting-row-label">💀 Flag stale backlog</div>
-            <div class="setting-row-desc">Highlight backlog items untouched for over a year.</div>
-          </div>
-          <label class="setting-toggle"><input type="checkbox" id="deadItemsToggle"><span class="setting-toggle-track"></span></label>
-        </div>
       </div>
 
       <!-- ═══ SEARCH ═══ -->
@@ -11836,7 +11840,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.3';
+  const APP_VERSION = 'v117.4';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -13264,7 +13268,7 @@
       // Dead items detection toggle
       const deadResult = await db.get('show_dead_items');
       if (deadResult && deadResult.value != null)
-        state.flagDeadItems = deadResult.value === 'true' || deadResult.value === true;
+        state.flagDeadItems = false; // backlog never goes stale
 
       // Dashboard section visibility
       const dashResult = await db.get('dash_sections');
@@ -14939,15 +14943,8 @@
       }
     }
 
-    // Dead items badge (stale backlog items, toggleable in settings)
-    let deadBadge = '';
-    if (state.flagDeadItems && normalizeStatus(g.status) === 'backlog') {
-      const lastTouch = g.updatedAt || g.addedAt || 0;
-      const daysSinceTouch = Math.floor((Date.now() - lastTouch) / 86400000);
-      if (daysSinceTouch >= 365) {
-        deadBadge = `<span class="dead-badge" title="In backlog for ${daysSinceTouch} days">💀 ${Math.floor(daysSinceTouch/365)}y+</span>`;
-      }
-    }
+    // (Backlog items never go stale — no dead-item badge.)
+    const deadBadge = '';
 
     // Stalled detection — in-progress items not updated in 14+ days
     let stalledBadge = '';
@@ -15239,7 +15236,7 @@
                       data-id="${g.id}"
                       data-media-type="${mediaType}"
                       title="${g.upNext ? 'Remove from Up Next' : 'Flag as Up Next'}">
-                ${g.upNext ? '⬆ Up Next' : '⬆'}
+                ⬆
               </button>
             ` : ''}
             ${(isBacklog || isInProgress) ? `
@@ -15247,7 +15244,7 @@
                       data-action="mark-dnf"
                       data-id="${g.id}"
                       title="Did Not Finish — move to DNF list">
-                💀 DNF
+                💀
               </button>
             ` : ''}
             ${mediaType === 'tv' ? `
@@ -17535,7 +17532,13 @@ Return ONLY the JSON object, nothing else.`;
     const type = document.getElementById('addTypeSelect')?.value || 'game';
     const status = document.getElementById('addStatusSelect')?.value || 'backlog';
     lastUsedMediaType = type;
-    await addTitle(type, status);
+    const goBtn = document.getElementById('addGoBtn');
+    if (goBtn) goBtn.disabled = true;
+    try {
+      await addTitle(type, status);
+    } finally {
+      if (goBtn) goBtn.disabled = false;
+    }
     if (titleEl) titleEl.value = '';
   });
 
@@ -17987,11 +17990,14 @@ Return ONLY the JSON object, nothing else.`;
       }
     }
 
+    // The title the user actually picked wins over whatever they typed.
+    const finalTitle = (chosenCandidate && chosenCandidate.title) ? chosenCandidate.title : title;
+
     // Optimistically render a placeholder card while we classify
     const tempId = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     const placeholder = {
       id: tempId,
-      title: chosenCandidate ? chosenCandidate.title : title,
+      title: finalTitle,
       mediaType,
       genre: 'Other',
       year: null,
@@ -18034,13 +18040,13 @@ Return ONLY the JSON object, nothing else.`;
 
     if (mergeTarget) {
       // Pause and ask the user what to do
-      const choice = await askMergeDecision(detectedSeries, title, mergeTarget);
+      const choice = await askMergeDecision(detectedSeries, finalTitle, mergeTarget);
       // Remove the placeholder regardless — we'll re-add appropriately based on choice
       state.games = state.games.filter(g => g.id !== tempId);
 
       if (choice === 'merge') {
         const entryData = {
-          title,
+          title: finalTitle,
           year: info.year || null,
           platforms: Array.isArray(info.platforms) ? info.platforms : [],
           coverUrl: info.coverUrl || undefined,
@@ -18062,12 +18068,12 @@ Return ONLY the JSON object, nothing else.`;
         mergeTarget._expanded = true;
         saveState();
         render();
-        showToast(`Added "${title}" to ${detectedSeries} series`);
+        showToast(`Added "${finalTitle}" to ${detectedSeries} series`);
       } else {
         // User said "create separate" — add as a normal flat card
         const standalone = {
           id: tempId,
-          title,
+          title: finalTitle,
           mediaType,
           status,
           rating: 0,
@@ -25448,7 +25454,6 @@ CRITICAL OUTPUT RULES:
   document.getElementById('settingsBtn').addEventListener('click', () => {
     document.getElementById('itemsPerGroupSelect').value = String(state.itemsPerGroup);
     document.getElementById('showSourceBadgesToggle').checked = state.showSourceBadges !== false;
-    document.getElementById('deadItemsToggle').checked = !!state.flagDeadItems;
     // Dashboard section reorder list
     renderDashOrderList();
     document.getElementById('multiSourceToggle').checked = state.multiSourceCompare !== false;
@@ -27555,11 +27560,6 @@ Don't be sycophantic. Don't pad responses with filler. Be useful, then be cute.`
   document.getElementById('showSourceBadgesToggle').addEventListener('change', async e => {
     state.showSourceBadges = !!e.target.checked;
     await saveSetting('show_source_badges', state.showSourceBadges ? 'true' : 'false');
-    render();
-  });
-  document.getElementById('deadItemsToggle').addEventListener('change', async e => {
-    state.flagDeadItems = !!e.target.checked;
-    await saveSetting('show_dead_items', state.flagDeadItems ? 'true' : 'false');
     render();
   });
   // Dashboard section labels
