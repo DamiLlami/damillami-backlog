@@ -10238,6 +10238,18 @@
   .finish-actions button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--border-strong);
     background: transparent; color: var(--text); font-family: inherit; cursor: pointer; }
   .finish-actions .finish-save { background: var(--copper); border-color: var(--copper); color: var(--bg); font-weight: 700; }
+
+  .season-grid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .season-pill.watching { border: 2px solid var(--copper); color: var(--copper); }
+  .season-pill.watching::before { content: '▶'; font-size: 8px; }
+  .season-pill.open { outline: 2px solid var(--text); outline-offset: 1px; }
+  .season-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; box-sizing: border-box;
+    margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); }
+  .season-panel-title { font-size: 12px; font-weight: 700; color: var(--text); }
+  .season-choices { display: flex; gap: 6px; width: 100%; }
+  .season-choice { flex: 1; min-height: 36px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--text); font-family: inherit; font-size: 12px; cursor: pointer; }
+  .season-choice[aria-pressed="true"] { background: var(--copper); border-color: var(--copper); color: var(--bg); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -11917,7 +11929,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.8';
+  const APP_VERSION = 'v117.9';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -15124,7 +15136,11 @@
         seasonsHtml = `<span class="meta-text">${progress.watched}/${progress.total} seasons</span>`;
 
         // One row per season — each row: [toggle pill] [date if watched] [rating pills if watched]
-        const seasonRows = g.seasons.map(s => renderSeasonRow(g, s)).join('');
+        const open = g.seasons.find(s => s.number === g._openSeason);
+        const watching = g.seasons.filter(s => s.inProgress).length;
+        if (watching) seasonsHtml += `<span class="meta-text">${watching} watching</span>`;
+        const seasonRows = g.seasons.map(s => renderSeasonPill(g, s)).join('');
+        const seasonPanel = open ? renderSeasonRow(g, open) : '';
         const progressBadge = `<span class="seasons-progress">${progress.watched}<span class="progress-max">/${progress.total}</span></span>`;
         const addBtn = `<button type="button" class="season-add-btn" data-action="add-season" data-id="${g.id}" title="Add a season">+ Add season</button>`;
 
@@ -15134,7 +15150,8 @@
               <span class="seasons-label">Seasons</span>
               ${progressBadge}
             </div>
-            <div class="seasons-pills">${seasonRows}</div>
+            <div class="season-grid">${seasonRows}</div>
+            ${seasonPanel}
             <div style="margin-top:6px;">${addBtn}</div>
           </div>
         `;
@@ -15702,9 +15719,15 @@
           }
         }
       }, 0);
-    } else if (action === 'toggle-season') {
+    } else if (action === 'select-season') {
       e.stopPropagation();
-      toggleSeasonWatched(game, parseInt(e.currentTarget.dataset.season));
+      const n = parseInt(e.currentTarget.dataset.season);
+      game._openSeason = game._openSeason === n ? null : n;
+      delete game._editingSeasonDate;
+      render();
+    } else if (action === 'season-state') {
+      e.stopPropagation();
+      setSeasonState(game, parseInt(e.currentTarget.dataset.season), e.currentTarget.dataset.state);
     } else if (action === 'set-season-count') {
       e.stopPropagation();
       const input = prompt(`How many seasons does "${game.title}" have?`, '');
@@ -16040,55 +16063,38 @@
   }
 
   // Toggle a single season's watched state, with smart promotion to "Played"
-  function toggleSeasonWatched(game, seasonNumber) {
-    if (!game || game.mediaType !== 'tv') return;
-    if (!Array.isArray(game.seasons)) ensureSeasonsArray(game);
-    if (!Array.isArray(game.seasons)) return; // still no seasons (no totalSeasons)
-
-    const season = game.seasons.find(s => s.number === seasonNumber);
+  function setSeasonState(game, seasonNumber, next) {
+    const season = game.seasons?.find(s => s.number === seasonNumber);
     if (!season) return;
-
-    const wasAllWatched = game.seasons.every(s => s.watched);
-    season.watched = !season.watched;
-    if (season.watched) {
-      season.completedAt = Date.now();
+    const wasAll = game.seasons.every(s => s.watched);
+    season.inProgress = next === 'watching';
+    if (next === 'watched') {
+      season.watched = true;
+      if (!season.completedAt) season.completedAt = Date.now();
     } else {
+      season.watched = false;
       delete season.completedAt;
     }
 
-    const isAllWatched = game.seasons.every(s => s.watched);
-    const anyWatched = game.seasons.some(s => s.watched);
-    const currentStatus = normalizeStatus(game.status);
+    const all = game.seasons.every(s => s.watched);
+    const watching = game.seasons.some(s => s.inProgress);
+    const any = game.seasons.some(s => s.watched);
+    const before = normalizeStatus(game.status);
+    let after = before;
+    if (watching) after = 'in-progress';
+    else if (all) after = 'played';
+    else if (any && (before === 'backlog' || (before === 'played' && wasAll))) after = 'in-progress';
+    else if (!any && (before === 'in-progress' || (before === 'played' && wasAll))) after = 'backlog';
 
-    // Smart status promotion logic — three-state aware:
-    //   ALL seasons watched + currently backlog/in-progress → promote to Played
-    //   ANY but not all seasons watched + currently backlog → bump to In Progress
-    //   NO seasons watched + currently played → kick back to Backlog
-    if (isAllWatched && !wasAllWatched && currentStatus !== 'played') {
-      game.status = 'played';
-      if (!game.completedAt) game.completedAt = Date.now();
-      saveState();
-      render();
-      showToast(`All seasons watched — moved "${game.title}" to Played`);
-    } else if (anyWatched && !isAllWatched && currentStatus === 'backlog') {
-      // Started watching but haven't finished — mid-state is exactly In Progress
-      game.status = 'in-progress';
-      if (!game.startedAt) game.startedAt = Date.now();
-      saveState();
-      render();
-      showToast(`Watching "${game.title}" — moved to In Progress`);
-    } else if (!anyWatched && currentStatus === 'played') {
-      // Unmarked everything — kick back to backlog
-      game.status = 'backlog';
-      delete game.completedAt;
-      delete game.startedAt;
-      saveState();
-      render();
-      showToast(`No seasons watched — moved "${game.title}" back to Backlog`);
-    } else {
-      saveState();
-      render();
+    if (after !== before) {
+      game.status = after;
+      if (after === 'played') game.completedAt = game.completedAt || Date.now();
+      else delete game.completedAt;
+      if (after === 'in-progress') game.startedAt = game.startedAt || Date.now();
+      showToast(`Moved "${game.title}" to ${after === 'played' ? 'Completed' : after === 'backlog' ? 'Backlog' : 'In Progress'}`);
     }
+    saveState();
+    render();
   }
 
   // Handle native date input change — save the new completion date
@@ -16794,18 +16800,24 @@
 
   // Render a single series-entry row inside a parent card
   // Render a single season row: toggle pill + (date + rating, if watched)
+  function renderSeasonPill(g, s) {
+    const state = s.watched ? 'watched' : s.inProgress ? 'watching' : 'not started';
+    const cls = (s.watched ? ' watched' : s.inProgress ? ' watching' : '') + (g._openSeason === s.number ? ' open' : '');
+    return `<button type="button" class="season-pill${cls}" data-action="select-season" data-id="${g.id}"
+      data-season="${s.number}" aria-expanded="${g._openSeason === s.number}"
+      aria-label="Season ${s.number}, ${state}">S${s.number}</button>`;
+  }
+
+  // Panel for the selected season: pick its state, then date and rating once watched
   function renderSeasonRow(g, s) {
-    const togglePill = `
-      <button type="button" class="season-pill${s.watched ? ' watched' : ''}"
-              data-action="toggle-season"
-              data-id="${g.id}"
-              data-season="${s.number}"
-              title="${s.watched ? 'Watched' : 'Mark as watched'} — Season ${s.number}">S${s.number}</button>
-    `;
+    const current = s.watched ? 'watched' : s.inProgress ? 'watching' : 'none';
+    const choices = [['none', 'Not started'], ['watching', 'Watching'], ['watched', 'Watched']].map(([v, label]) =>
+      `<button type="button" class="season-choice ${v}" data-action="season-state" data-id="${g.id}"
+        data-season="${s.number}" data-state="${v}" aria-pressed="${current === v}">${label}</button>`).join('');
+    const picker = `<span class="season-panel-title">Season ${s.number}</span><div class="season-choices">${choices}</div>`;
 
     if (!s.watched) {
-      // Just the toggle pill — nothing else for unwatched seasons
-      return `<div class="season-row">${togglePill}</div>`;
+      return `<div class="season-panel">${picker}</div>`;
     }
 
     // Date control (inline button or input field if editing)
@@ -16858,8 +16870,8 @@
     `;
 
     return `
-      <div class="season-row">
-        ${togglePill}
+      <div class="season-panel">
+        ${picker}
         ${dateControl}
         ${ratingControl}
       </div>
@@ -25359,6 +25371,7 @@ CRITICAL OUTPUT RULES:
         .map(s => ({
           number: s.number,
           watched: !!s.watched,
+          inProgress: !!s.inProgress && !s.watched,
           completedAt: s.completedAt || undefined,
           rating: (typeof s.rating === 'number' && s.rating >= 0 && s.rating <= 10) ? s.rating : undefined
         }));
