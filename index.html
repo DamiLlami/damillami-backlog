@@ -10191,7 +10191,7 @@
   .qa-mode b { display: block; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border-strong); font-weight: 500; }
   .qa-mode input:checked + b { background: var(--copper); border-color: var(--copper); color: var(--bg); }
   .qa-mode input:focus-visible + b, .qa-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  .qa-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .qa-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .qa-tile { --kind: #9B59B6; display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; border-radius: 14px;
     border: 2px solid var(--kind); background: color-mix(in srgb, var(--kind) 16%, var(--surface)); }
   .qa-tile[data-kind="movie"] { --kind: #E74C3C; }
@@ -10214,6 +10214,10 @@
     .qa-icon { font-size: 20px; }
     .qa-btn { min-height: 44px; }
   }
+
+  /* Albums switched off for now */
+  [data-type="album"], [data-gfilter="album"], [data-btype="album"], [data-setup="music"], [data-da-type="album"],
+  .src-block:has(#musicSourceSelect), #setupNotesMusic { display: none !important; }
 </style>
 </head>
 <body>
@@ -10554,11 +10558,6 @@
         <span class="qa-name"><span class="qa-icon" aria-hidden="true">📚</span>Book</span>
         <button type="submit" class="qa-btn qa-later" data-type="book" data-status="backlog">+ Backlog</button>
         <button type="submit" class="qa-btn qa-now" data-type="book" data-status="played" data-done="Read" data-doing="Reading">Read</button>
-      </div>
-      <div class="qa-tile" data-kind="album" role="group" aria-label="Album">
-        <span class="qa-name"><span class="qa-icon" aria-hidden="true">💿</span>Album</span>
-        <button type="submit" class="qa-btn qa-later" data-type="album" data-status="backlog">+ Backlog</button>
-        <button type="submit" class="qa-btn qa-now" data-type="album" data-status="played" data-done="Listened" data-doing="Listening">Listened</button>
       </div>
     </div>
     <p class="qa-hint" id="qaHint" aria-live="polite"></p>
@@ -10944,7 +10943,6 @@
       <option value="movie">🎬 Movie</option>
       <option value="tv">📺 TV Show</option>
       <option value="book">📚 Book</option>
-      <option value="album">💿 Album</option>
     </select>
 
     <label>Status</label>
@@ -11835,7 +11833,6 @@
           <option value="movie">🎬 Movies</option>
           <option value="tv">📺 TV shows</option>
           <option value="book">📚 Books</option>
-          <option value="album">💿 Music</option>
         </select>
       </div>
       <div class="discover-prompt-row">
@@ -11889,7 +11886,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.5';
+  const APP_VERSION = 'v117.7';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -12435,6 +12432,7 @@
       return { ok: false, reason: 'offline' };
     }
 
+    purgeAlbums();
     setSyncIndicator('syncing');
     sync.pending = true;
     try {
@@ -12546,6 +12544,7 @@
         showRevokedBanner();
       }
       if (data.library && Array.isArray(data.library.games)) {
+        const cloudHadAlbums = data.library.games.some(isAlbum);
         state.games = data.library.games;
         // Sync custom genres too — the cloud is authoritative on pull
         if (data.library.customGenres && typeof data.library.customGenres === 'object') {
@@ -12570,6 +12569,9 @@
         }
         // Mirror to local IndexedDB so offline still works
         await saveState({ skipSync: true });
+        // Send the album-free library back so the cloud copy is cleaned too
+        if (cloudHadAlbums) debouncedSync();
+        await scrubAlbumSnapshots();
       }
       // Update display name if server has a fresher one
       if (data.displayName) {
@@ -13524,6 +13526,7 @@
   }
 
   async function saveState(options = {}) {
+    purgeAlbums();
     try {
       await db.set(STORAGE_KEY, JSON.stringify({
         games: state.games,
@@ -13610,6 +13613,7 @@
   // (e.g. 'auto', 'pre-import', 'pre-bulk-delete', 'pre-restore', 'manual').
   // Returns the snapshot meta, or null on failure (never throws — backup must not break flows).
   async function createSnapshot(reason = 'auto') {
+    purgeAlbums();
     try {
       const ts = Date.now();
       const games = state.games || [];
@@ -14445,7 +14449,41 @@
     500: '🌌 500 COMPLETIONS! You have ascended beyond mortal limits.',
   };
 
+  // Albums have been removed from the app. These delete any that are still
+  // stored, whether they arrive from this device, the cloud, an import or a backup.
+  function isAlbum(g) { return !!g && g.mediaType === 'album'; }
+  function purgeAlbums() {
+    if (state.games?.some(isAlbum)) state.games = state.games.filter(g => !isAlbum(g));
+    if (state.customGenres?.album?.length) state.customGenres.album = [];
+  }
+
+  // Rewrite saved recovery snapshots without albums, then refresh the cloud backup.
+  async function scrubAlbumSnapshots() {
+    try {
+      const index = await getSnapshotIndex();
+      let newest = null, changed = false;
+      for (const meta of index) {
+        const snap = await readSnapshot(meta.ts);
+        if (!snap || !Array.isArray(snap.games)) continue;
+        if (snap.games.some(isAlbum)) {
+          snap.games = snap.games.filter(g => !isAlbum(g));
+          snap.count = meta.count = snap.games.length;
+          await db.set('snapshot:' + meta.ts, JSON.stringify(snap));
+          changed = true;
+        }
+        if (!newest || snap.ts > newest.ts) newest = snap;
+      }
+      if (changed) {
+        await setSnapshotIndex(index);
+        if (newest) await pushSnapshotToCloud(newest);
+      }
+    } catch (e) {
+      console.warn('Album cleanup of snapshots failed:', e);
+    }
+  }
+
   function render() {
+    purgeAlbums();
     // Milestone detection: check if completions crossed a milestone boundary
     const currentCompletions = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
     if (_lastKnownCompletions >= 0 && currentCompletions > _lastKnownCompletions) {
@@ -19877,7 +19915,7 @@ Return ONLY the JSON object, nothing else.`;
 
     // Completion rate by type
     const compByType = {};
-    ['game','movie','tv','book','album'].forEach(t => {
+    ['game','movie','tv','book'].forEach(t => {
       const typeItems = games.filter(g => (g.mediaType||'game') === t);
       const typeDone = typeItems.filter(g => normalizeStatus(g.status) === 'played').length;
       compByType[t] = typeItems.length ? Math.round((typeDone / typeItems.length) * 100) : 0;
@@ -19956,7 +19994,7 @@ Return ONLY the JSON object, nothing else.`;
       <!-- Completion rate by type -->
       <div class="stats-card">
         <div class="stats-card-title">✅ Completion Rate by Type</div>
-        ${['game','movie','tv','book','album'].map(t => `<div class="stats-bar-row"><span class="stats-bar-label">${typeLabels[t]}</span><div class="stats-bar-track"><div class="stats-bar-fill" style="width:${compByType[t]}%;background:${compByType[t] >= 75 ? 'var(--sage)' : compByType[t] >= 40 ? 'var(--gold)' : 'var(--copper)'};"></div></div><span class="stats-value">${compByType[t]}%</span></div>`).join('')}
+        ${['game','movie','tv','book'].map(t => `<div class="stats-bar-row"><span class="stats-bar-label">${typeLabels[t]}</span><div class="stats-bar-track"><div class="stats-bar-fill" style="width:${compByType[t]}%;background:${compByType[t] >= 75 ? 'var(--sage)' : compByType[t] >= 40 ? 'var(--gold)' : 'var(--copper)'};"></div></div><span class="stats-value">${compByType[t]}%</span></div>`).join('')}
       </div>
 
       <!-- Fun stats -->
@@ -20646,7 +20684,7 @@ Return ONLY the JSON object, nothing else.`;
 
   // System prompt: ask for STRUCTURED JSON recommendations of titles NOT in the library.
   function getDiscoverSystemPrompt() {
-    return `You are a media recommendation engine for a personal tracker app. The user tracks games, movies, TV, books, and music.
+    return `You are a media recommendation engine for a personal tracker app. The user tracks games, movies, TV, and books. Never suggest albums or music.
 
 You will be given the user's existing library and an ask. Recommend titles they would likely enjoy that are NOT already in their library.
 
@@ -21890,7 +21928,6 @@ CRITICAL OUTPUT RULES:
     b.push({ icon: '📚', name: 'Bookworm', desc: 'Complete 5 books.', check: () => ({ unlocked: s.completedByType.book >= 5, prog: `${Math.min(s.completedByType.book,5)}/5` }) });
     b.push({ icon: '📖', name: 'Voracious Reader', desc: 'Complete 15 books. You and your library.', check: () => ({ unlocked: s.completedByType.book >= 15, prog: `${Math.min(s.completedByType.book,15)}/15` }) });
     b.push({ icon: '📄', name: 'Page Accumulator', desc: 'Track 5,000+ total pages across all books.', check: () => ({ unlocked: s.totalPages >= 5000, prog: `${Math.min(s.totalPages,5000)}/5000 pgs` }) });
-    b.push({ icon: '🎵', name: 'Music Fan', desc: 'Complete 10 albums.', check: () => ({ unlocked: s.completedByType.album >= 10, prog: `${Math.min(s.completedByType.album,10)}/10` }) });
     b.push({ icon: '🎬', name: 'Cinephile Pro', desc: 'Complete 50 movies.', check: () => ({ unlocked: s.completedByType.movie >= 50, prog: `${Math.min(s.completedByType.movie,50)}/50` }) });
     b.push({ icon: '🎥', name: 'Movie Club President', desc: 'Complete 100 movies. The real cinema.', check: () => ({ unlocked: s.completedByType.movie >= 100, prog: `${Math.min(s.completedByType.movie,100)}/100` }) });
 
