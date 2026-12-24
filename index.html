@@ -10218,6 +10218,26 @@
   /* Albums switched off for now */
   [data-type="album"], [data-gfilter="album"], [data-btype="album"], [data-setup="music"], [data-da-type="album"],
   .src-block:has(#musicSourceSelect), #setupNotesMusic { display: none !important; }
+
+  .qa-mode { justify-content: center; }
+  .qa-btn { font-size: 12px; }
+  .finish-dialog { margin: auto; width: min(360px, calc(100vw - 24px)); padding: 18px; border-radius: 16px;
+    border: 2px solid var(--copper); background: var(--bg-elevated); color: var(--text); }
+  .finish-dialog::backdrop { background: rgba(0,0,0,0.65); }
+  .finish-dialog h3 { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .finish-dialog p { margin: 0 0 6px; font-size: 13px; }
+  .finish-ratings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .finish-ratings label { position: relative; cursor: pointer; }
+  .finish-ratings input { position: absolute; opacity: 0; }
+  .finish-ratings b { display: block; text-align: center; padding: 10px 0; border-radius: 8px; border: 1px solid var(--border-strong); }
+  .finish-ratings input:checked + b { background: var(--copper); border-color: var(--copper); color: var(--bg); }
+  .finish-ratings input:focus-visible + b { outline: 2px solid var(--text); }
+  .finish-date { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0; font-size: 13px; }
+  .finish-date input { padding: 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
+  .finish-actions { display: flex; gap: 8px; }
+  .finish-actions button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--text); font-family: inherit; cursor: pointer; }
+  .finish-actions .finish-save { background: var(--copper); border-color: var(--copper); color: var(--bg); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -10529,14 +10549,12 @@
   <form class="add-bar" id="addForm" autocomplete="off">
     <!-- Row 2: Title search + Go button -->
     <div class="add-title-row">
-      <input type="text" id="titleInput" class="add-title-input" placeholder="Media title…" required autocomplete="off" autocapitalize="words" enterkeyhint="go">
-      <button type="submit" class="add-go-btn" id="addGoBtn" aria-label="Search and add">Go <span aria-hidden="true">→</span></button>
+      <input type="text" id="titleInput" class="add-title-input" placeholder="Media title…" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
     </div>
-    <div class="qa-mode" role="radiogroup" aria-label="Status for the status buttons">
-      <span>Status</span>
+    <div class="qa-mode" role="radiogroup" aria-label="Status to add with">
       <label><input type="radio" name="qaMode" value="played" checked><b>Completed</b></label>
       <label><input type="radio" name="qaMode" value="in-progress"><b>In progress</b></label>
-      <label><input type="radio" name="qaMode" value="dnf"><b>DNF</b></label>
+      <label><input type="radio" name="qaMode" value="dnf"><b>Did Not Finish</b></label>
     </div>
     <div class="qa-grid">
       <div class="qa-tile" data-kind="game" role="group" aria-label="Game">
@@ -10573,6 +10591,19 @@
   </form>
 
   <div id="addFormExtraEnd"></div>
+
+  <dialog id="finishDialog" class="finish-dialog">
+    <form method="dialog">
+      <h3></h3>
+      <p>Your rating (optional)</p>
+      <div class="finish-ratings"><label><input type="radio" name="finishRating" value="1"><b>1</b></label><label><input type="radio" name="finishRating" value="2"><b>2</b></label><label><input type="radio" name="finishRating" value="3"><b>3</b></label><label><input type="radio" name="finishRating" value="4"><b>4</b></label><label><input type="radio" name="finishRating" value="5"><b>5</b></label><label><input type="radio" name="finishRating" value="6"><b>6</b></label><label><input type="radio" name="finishRating" value="7"><b>7</b></label><label><input type="radio" name="finishRating" value="8"><b>8</b></label><label><input type="radio" name="finishRating" value="9"><b>9</b></label><label><input type="radio" name="finishRating" value="10"><b>10</b></label></div>
+      <label class="finish-date">Date completed <input type="date" id="finishDate"></label>
+      <div class="finish-actions">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="save" class="finish-save">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toolbar">
     <!-- Full-width search bar -->
@@ -11886,7 +11917,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.7';
+  const APP_VERSION = 'v117.8';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -17611,12 +17642,32 @@ Return ONLY the JSON object, nothing else.`;
   let lastUsedMediaType = 'game';
 
   // Quick add: each tile button carries its own type and status.
-  // Go / Enter has neither, so it repeats the last type into Backlog.
+  // Tapping one is the only way to add, so Enter just closes the keyboard.
   const qaForm = document.getElementById('addForm');
-  try {
-    const saved = localStorage.getItem('dami_last_type');
-    if (qaForm?.querySelector(`.qa-tile[data-kind="${saved}"]`)) lastUsedMediaType = saved;
-  } catch (e) {}
+  document.getElementById('titleInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  });
+
+  // Rating and finish date for something just completed. Resolves null on cancel.
+  function askFinish(title) {
+    return new Promise(resolve => {
+      const d = document.getElementById('finishDialog');
+      const date = d.querySelector('#finishDate');
+      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      d.querySelector('h3').textContent = title;
+      d.querySelector('form').reset();
+      date.value = date.max = today;
+      d.returnValue = '';
+      d.addEventListener('close', () => {
+        if (d.returnValue !== 'save') return resolve(null);
+        resolve({
+          rating: Number(d.querySelector('input[name="finishRating"]:checked')?.value || 0),
+          completedAt: new Date((date.value || today) + 'T12:00:00').getTime()
+        });
+      }, { once: true });
+      d.showModal();
+    });
+  }
 
   function updateQuickAdd() {
     if (!qaForm) return;
@@ -17624,18 +17675,12 @@ Return ONLY the JSON object, nothing else.`;
     qaForm.querySelectorAll('.qa-now').forEach(btn => {
       btn.dataset.status = mode;
       btn.textContent = mode === 'played' ? btn.dataset.done
-        : mode === 'in-progress' ? btn.dataset.doing : 'DNF';
-    });
-    let name = '';
-    qaForm.querySelectorAll('.qa-tile').forEach(tile => {
-      const last = tile.dataset.kind === lastUsedMediaType;
-      tile.classList.toggle('is-last', last);
-      if (last) name = tile.getAttribute('aria-label');
+        : mode === 'in-progress' ? btn.dataset.doing : 'Did Not Finish';
     });
     const title = document.getElementById('titleInput').value.trim();
     qaForm.classList.toggle('has-title', !!title);
     document.getElementById('qaHint').textContent = title
-      ? `Tap a button for “${title}”, or press Enter for ${name} backlog.`
+      ? `Tap a button to find “${title}”.`
       : 'Type a title, then tap where it goes.';
   }
   qaForm?.addEventListener('input', updateQuickAdd);
@@ -17646,11 +17691,9 @@ Return ONLY the JSON object, nothing else.`;
   qaForm?.addEventListener('submit', async e => {
     e.preventDefault();
     const titleEl = document.getElementById('titleInput');
-    if (qaBusy || !titleEl?.value.trim()) return;
-    const type = e.submitter?.dataset.type || lastUsedMediaType;
-    const status = e.submitter?.dataset.status || 'backlog';
+    const { type, status } = e.submitter?.dataset || {};
+    if (qaBusy || !type || !titleEl?.value.trim()) return;
     lastUsedMediaType = type;
-    try { localStorage.setItem('dami_last_type', type); } catch (err) {}
     qaBusy = true;
     const buttons = qaForm.querySelectorAll('button[type="submit"]');
     buttons.forEach(b => b.disabled = true);
@@ -18117,6 +18160,15 @@ Return ONLY the JSON object, nothing else.`;
     // The title the user actually picked wins over whatever they typed.
     const finalTitle = (chosenCandidate && chosenCandidate.title) ? chosenCandidate.title : title;
 
+    let finish = null;
+    if (status === 'played') {
+      finish = await askFinish(finalTitle);
+      if (!finish) {
+        if (titleInput) titleInput.disabled = false;
+        return;
+      }
+    }
+
     // Optimistically render a placeholder card while we classify
     const tempId = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     const placeholder = {
@@ -18127,12 +18179,12 @@ Return ONLY the JSON object, nothing else.`;
       year: null,
       platforms: [],
       status,
-      rating: 0,
+      rating: finish?.rating || 0,
       notes: '',
       addedAt: Date.now(),
       classifying: !userManual
     };
-    if (status === 'played') placeholder.completedAt = Date.now();
+    if (finish) placeholder.completedAt = finish.completedAt;
     if (status === 'in-progress') placeholder.startedAt = Date.now();
     if (status === 'dnf') placeholder.dnfAt = Date.now();
     state.games.unshift(placeholder);
@@ -18178,7 +18230,7 @@ Return ONLY the JSON object, nothing else.`;
           coverUrl: info.coverUrl || undefined,
           summary: info.summary || undefined,
           status,
-          rating: 0,
+          rating: finish?.rating || 0,
           notes: '',
           rtScore: (typeof info.rtScore === 'number') ? info.rtScore : undefined,
           imdbRating: (typeof info.imdbRating === 'number') ? info.imdbRating : undefined,
@@ -18187,7 +18239,7 @@ Return ONLY the JSON object, nothing else.`;
           author: info.author || undefined,
           pageCount: info.pageCount || undefined,
         };
-        if (status === 'played') entryData.completedAt = Date.now();
+        if (finish) entryData.completedAt = finish.completedAt;
         Object.keys(entryData).forEach(k => entryData[k] === undefined && delete entryData[k]);
         addEntryToSeriesCard(mergeTarget, entryData);
         if (!mergeTarget.series) mergeTarget.series = detectedSeries;
@@ -18202,11 +18254,11 @@ Return ONLY the JSON object, nothing else.`;
           title: finalTitle,
           mediaType,
           status,
-          rating: 0,
+          rating: finish?.rating || 0,
           notes: '',
           addedAt: Date.now(),
         };
-        if (status === 'played') standalone.completedAt = Date.now();
+        if (finish) standalone.completedAt = finish.completedAt;
         state.games.unshift(standalone);
         applyMetadataToGame(standalone, info);
         saveState();
