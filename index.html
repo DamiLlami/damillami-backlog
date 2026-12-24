@@ -10250,6 +10250,33 @@
   .season-choice { flex: 1; min-height: 36px; border-radius: 8px; border: 1px solid var(--border-strong);
     background: transparent; color: var(--text); font-family: inherit; font-size: 12px; cursor: pointer; }
   .season-choice[aria-pressed="true"] { background: var(--copper); border-color: var(--copper); color: var(--bg); font-weight: 700; }
+
+  /* ---- Compact Add to Library ---- */
+  #addForm.add-bar { padding: 10px; gap: 8px; }
+  #addForm.add-bar::before { display: none; }
+  #addForm:not(.has-title) .qa-hint { display: none; }
+  #addForm .qa-grid { gap: 8px; }
+  #addForm .qa-tile { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 6px; border-radius: 12px; }
+  #addForm .qa-name { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 6px; }
+  #addForm .qa-icon { font-size: 16px; }
+  #addForm .qa-btn { min-height: 34px; }
+  #addForm .detailed-add-btn { padding: 7px 12px; }
+  @media (min-width: 900px) {
+    #addForm.add-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+    #addForm .qa-grid, #addForm .qa-hint { grid-column: 1 / -1; }
+    #addForm .add-title-row { order: -3; }
+    #addForm .qa-mode { order: -2; }
+    #addForm .add-actions-row { order: -1; }
+  }
+  @media (min-width: 641px) and (max-width: 899px) {
+    #addForm .qa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    #addForm .qa-grid { gap: 5px; }
+    #addForm .qa-tile { grid-template-columns: 1.1fr 1fr 1fr; padding: 4px; }
+    #addForm .qa-name { grid-column: auto; justify-content: flex-start; }
+    #addForm .qa-btn { min-height: 40px; }
+  }
 </style>
 </head>
 <body>
@@ -10561,7 +10588,7 @@
   <form class="add-bar" id="addForm" autocomplete="off">
     <!-- Row 2: Title search + Go button -->
     <div class="add-title-row">
-      <input type="text" id="titleInput" class="add-title-input" placeholder="Media title…" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <input type="text" id="titleInput" class="add-title-input" placeholder="Add to library: media title…" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
     </div>
     <div class="qa-mode" role="radiogroup" aria-label="Status to add with">
       <label><input type="radio" name="qaMode" value="played" checked><b>Completed</b></label>
@@ -11929,7 +11956,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.9';
+  const APP_VERSION = 'v117.10';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
