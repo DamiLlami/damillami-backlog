@@ -10343,6 +10343,36 @@
   .detail-panel { width: min(560px, 100%); max-height: 88%; overflow-y: auto; box-sizing: border-box; padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));
     border-radius: 18px 18px 0 0; background: var(--bg-elevated); display: flex; flex-direction: column; gap: 10px; }
   .detail-panel #detailClose { align-self: flex-start; }
+
+  /* ---- Layout polish ---- */
+  .stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px 0; }
+  .stats > .stat { flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 2px;
+    border-radius: 12px; background: var(--surface); }
+  .stats > .stat > .stat-num { font-size: 24px !important; font-weight: 700; }
+  .stats > .stat > .stat-label { font-size: 10px !important; color: var(--text); opacity: 0.8; text-align: center; }
+
+  .continue-row { justify-content: safe center; gap: 10px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  .continue-card { --kind: #9B59B6; flex: 1 0 250px; max-width: 320px; border: 2px solid var(--kind);
+    background: color-mix(in srgb, var(--kind) 20%, var(--surface)); }
+  .continue-card[data-kind="movie"] { --kind: #E74C3C; }
+  .continue-card[data-kind="tv"] { --kind: #3498DB; }
+  .continue-card[data-kind="book"] { --kind: #27AE60; }
+  .continue-title { font-size: 15px; text-align: center; }
+  .continue-card .pickup-progress { text-align: center; font-size: 12px; color: var(--text); }
+  .continue-card .pickup-actions { display: flex; justify-content: center; gap: 6px; }
+  .continue-card .pickup-actions .now-quick-btn { flex: 1; min-height: 40px; font-size: 12px; color: var(--text);
+    border: 1px solid var(--kind); background: transparent; }
+  .continue-card .pickup-actions .now-quick-btn:first-child { flex: 2; font-weight: 700;
+    background: color-mix(in srgb, var(--kind) 45%, var(--surface)); }
+  .now-dashboard { margin-bottom: 8px; padding-bottom: 8px; }
+
+  #addForm.add-bar { flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 10px; margin-bottom: 8px; }
+  #addForm .add-title-row { flex: 1 1 260px; display: flex; margin: 0; }
+  #addForm #titleInput { flex: 1; width: 100%; min-height: 52px; font-size: 17px; }
+  #addForm .add-actions-row { flex: 0 0 auto; display: flex; margin: 0; }
+  #addForm .find-list, #addForm .dupe-list { flex: 1 0 100%; }
+  .toolbar .search-bar { display: none !important; }
+  .toolbar { justify-content: center; }
 </style>
 </head>
 <body>
@@ -11940,7 +11970,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v118';
+  const APP_VERSION = 'v118.1';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -14054,7 +14084,7 @@
         const done = season
           ? `<button class="now-quick-btn" data-finish-season="${season.number}" data-id="${g.id}">✓ Finish S${season.number}</button>`
           : `<button class="now-quick-btn" data-quick-done="${g.id}">✓ Completed</button>`;
-        return `<div class="continue-card">
+        return `<div class="continue-card" data-kind="${mt}">
           <div class="continue-title">${mediaTypeIcon(mt)} ${escapeHtml(g.title)}</div>
           ${progText ? `<div class="pickup-progress">${progText}</div>` : ''}
           <div class="pickup-actions">
@@ -17485,6 +17515,11 @@ Return ONLY the JSON object, nothing else.`;
   const KINDS = [['game','Game'],['movie','Movie'],['tv','TV show'],['book','Book']];
   function updateQuickAdd() {
     const title = document.getElementById('titleInput').value.trim();
+    const filter = document.getElementById('searchInput');
+    if (filter && filter.value !== title) {
+      filter.value = title;
+      filter.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     showDupes(title);
     clearTimeout(findTimer);
     const run = ++findRun;
