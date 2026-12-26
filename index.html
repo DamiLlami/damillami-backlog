@@ -10277,6 +10277,26 @@
     #addForm .qa-name { grid-column: auto; justify-content: flex-start; }
     #addForm .qa-btn { min-height: 40px; }
   }
+
+  /* ---- Slim toolbar ---- */
+  @media (min-width: 900px) {
+    .toolbar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .toolbar > * { margin: 0 !important; }
+    .toolbar .search-bar { flex: 1 1 240px; width: auto; }
+    .toolbar .search-controls-row { flex: 0 0 auto; width: auto; display: flex; gap: 8px; }
+    .toolbar .search-control-btn { width: auto; white-space: nowrap; }
+    .toolbar .filter-row-inline { flex: 0 1 auto; }
+    .toolbar .platform-filter:empty { display: none; }
+  }
+  .toolbar { margin-bottom: 8px; }
+  .layout-toggle-row { margin-top: 0; }
+
+  /* ---- Collapsible tools button ---- */
+  #floatingActions { padding: 4px 6px; }
+  #floatingToggle { background: transparent; border: none; color: var(--text); font: 11px 'JetBrains Mono', monospace;
+    text-transform: uppercase; min-width: 36px; min-height: 36px; cursor: pointer; }
+  #floatingActions:not(.open) .floating-saved, #floatingActions:not(.open) .floating-actions-buttons { display: none; }
+  #floatingActions.open .floating-actions-inner { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -10715,15 +10735,9 @@
           </div>
           <div class="filter-adv-row filter-adv-range">
             <label>Min</label>
-            <select id="filterRatingMin" class="filter-adv-select">
-              <option value="0">0★</option><option value="1">1★</option><option value="2">2★</option>
-              <option value="3">3★</option><option value="4">4★</option><option value="5">5★</option>
-            </select>
+            <select id="filterRatingMin" class="filter-adv-select"><option value="0" selected>0★</option><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option><option value="6">6★</option><option value="7">7★</option><option value="8">8★</option><option value="9">9★</option><option value="10">10★</option></select>
             <label>Max</label>
-            <select id="filterRatingMax" class="filter-adv-select">
-              <option value="0">0★</option><option value="1">1★</option><option value="2">2★</option>
-              <option value="3">3★</option><option value="4">4★</option><option value="5" selected>5★</option>
-            </select>
+            <select id="filterRatingMax" class="filter-adv-select"><option value="0">0★</option><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option><option value="6">6★</option><option value="7">7★</option><option value="8">8★</option><option value="9">9★</option><option value="10" selected>10★</option></select>
           </div>
 
           <div class="filter-adv-section">📅 Release year</div>
@@ -10819,6 +10833,7 @@
      but now collapsed into a horizontally-scrollable strip. -->
 <div class="floating-actions" id="floatingActions">
   <div class="floating-actions-inner">
+    <button type="button" id="floatingToggle" aria-expanded="false">⋯ Tools</button>
     <span class="floating-saved" id="floatingSaved">never saved</span>
     <div class="floating-actions-buttons">
       <button id="settingsBtn" type="button">Settings</button>
@@ -10830,6 +10845,17 @@
     </div>
   </div>
 </div>
+
+<script>
+(() => {
+  const bar = document.getElementById('floatingActions');
+  const btn = document.getElementById('floatingToggle');
+  const set = open => { bar.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); btn.textContent = open ? '×' : '⋯ Tools'; };
+  btn.addEventListener('click', () => set(!bar.classList.contains('open')));
+  document.addEventListener('click', e => { if (!bar.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();
+</script>
 
 <!-- =====================================================
      SLIME ASSISTANT — Tier 1 single-shot recommendation
@@ -11956,7 +11982,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.10';
+  const APP_VERSION = 'v117.11';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -12141,7 +12167,7 @@
     // ratingState: 'all' | 'rated' | 'unrated'
     advancedFilters: {
       ratingMin: 0,
-      ratingMax: 5,
+      ratingMax: 10,
       yearMin: null,
       yearMax: null,
       addedPeriod: 'all',
@@ -14453,7 +14479,7 @@
       btn.addEventListener('click', async e => {
         e.stopPropagation();
         const game = state.games.find(g => g.id === btn.dataset.quickDone);
-        if (!game) return;
+        if (!game || !await finishExisting(game)) return;
         if (!Array.isArray(game.statusHistory)) game.statusHistory = [];
         game.statusHistory.push({ from: game.status || 'backlog', to: 'played', at: Date.now() });
         game.status = 'played';
@@ -14552,6 +14578,39 @@
     }
   }
 
+  // Rating and finish date for something just completed. Resolves null on cancel.
+  function askFinish(title, rating) {
+    return new Promise(resolve => {
+      const d = document.getElementById('finishDialog');
+      const date = d.querySelector('#finishDate');
+      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      d.querySelector('h3').textContent = title;
+      d.querySelector('form').reset();
+      date.value = date.max = today;
+      const prior = d.querySelector(`input[name="finishRating"][value="${Math.round(rating || 0)}"]`);
+      if (prior) prior.checked = true;
+      d.returnValue = '';
+      d.addEventListener('close', () => {
+        if (d.returnValue !== 'save') return resolve(null);
+        resolve({
+          rating: Number(d.querySelector('input[name="finishRating"]:checked')?.value || 0),
+          completedAt: new Date((date.value || today) + 'T12:00:00').getTime()
+        });
+      }, { once: true });
+      d.showModal();
+    });
+  }
+
+  // Marking an existing item complete. Returns false (nothing changed) on cancel.
+  async function finishExisting(item) {
+    const r = await askFinish(item.title || '', item.rating);
+    if (!r) return false;
+    if (r.rating) item.rating = r.rating;
+    item.completedAt = r.completedAt;
+    item.updatedAt = Date.now();
+    return true;
+  }
+
   function render() {
     purgeAlbums();
     // Milestone detection: check if completions crossed a milestone boundary
@@ -14624,9 +14683,9 @@
     const af = state.advancedFilters || {};
     // Rating range (uses the card's rating; series cards use their best/own rating field)
     const ratingOf = g => (typeof g.rating === 'number' ? g.rating : 0);
-    if ((af.ratingMin && af.ratingMin > 0) || (af.ratingMax != null && af.ratingMax < 5)) {
+    if ((af.ratingMin && af.ratingMin > 0) || (af.ratingMax != null && af.ratingMax < 10)) {
       const lo = af.ratingMin || 0;
-      const hi = (af.ratingMax == null) ? 5 : af.ratingMax;
+      const hi = (af.ratingMax == null) ? 10 : af.ratingMax;
       filtered = filtered.filter(g => {
         const r = ratingOf(g);
         return r >= lo && r <= hi;
@@ -15647,7 +15706,7 @@
   }
 
   // --- Card actions ---
-  function handleCardAction(e) {
+  async function handleCardAction(e) {
     const action = e.currentTarget.dataset.action;
     const id = e.currentTarget.dataset.id;
     const game = state.games.find(g => g.id === id);
@@ -15658,12 +15717,12 @@
       if (target !== 'backlog' && target !== 'in-progress' && target !== 'played') return;
       const currentStatus = normalizeStatus(game.status);
       if (currentStatus === target) return;
+      if (target === 'played' && !await finishExisting(game)) return;
       // Record status history
       if (!Array.isArray(game.statusHistory)) game.statusHistory = [];
       game.statusHistory.push({ from: game.status || 'backlog', to: target, at: Date.now() });
       if (target === 'played') {
         game.status = 'played';
-        game.completedAt = Date.now();
         delete game.upNext;
       } else if (target === 'in-progress') {
         game.status = 'in-progress';
@@ -15686,8 +15745,8 @@
     }
 
     if (action === 'play') {
+      if (!await finishExisting(game)) return;
       game.status = 'played';
-      game.completedAt = Date.now();
       saveState();
       render();
       const mt = game.mediaType || 'game';
@@ -15907,6 +15966,7 @@
       if (!entry) return;
       const cur = normalizeStatus(entry.status);
       if (cur === target) return;
+      if (target === 'played' && !await finishExisting(entry)) return;
       if (target === 'played') {
         entry.status = 'played';
         if (!entry.completedAt) entry.completedAt = Date.now();
@@ -16484,8 +16544,8 @@
         (Array.isArray(g.entries) && g.entries.some(e => (e.title || '').toLowerCase().includes(searchQuery))));
     }
     const ratingOf = g => (typeof g.rating === 'number' ? g.rating : 0);
-    if ((af.ratingMin && af.ratingMin > 0) || (af.ratingMax != null && af.ratingMax < 5)) {
-      const lo = af.ratingMin || 0, hi = (af.ratingMax == null) ? 5 : af.ratingMax;
+    if ((af.ratingMin && af.ratingMin > 0) || (af.ratingMax != null && af.ratingMax < 10)) {
+      const lo = af.ratingMin || 0, hi = (af.ratingMax == null) ? 10 : af.ratingMax;
       f = f.filter(g => { const r = ratingOf(g); return r >= lo && r <= hi; });
     }
     if (af.ratingState === 'rated') f = f.filter(g => ratingOf(g) > 0);
@@ -17686,27 +17746,6 @@ Return ONLY the JSON object, nothing else.`;
   document.getElementById('titleInput')?.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   });
-
-  // Rating and finish date for something just completed. Resolves null on cancel.
-  function askFinish(title) {
-    return new Promise(resolve => {
-      const d = document.getElementById('finishDialog');
-      const date = d.querySelector('#finishDate');
-      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-      d.querySelector('h3').textContent = title;
-      d.querySelector('form').reset();
-      date.value = date.max = today;
-      d.returnValue = '';
-      d.addEventListener('close', () => {
-        if (d.returnValue !== 'save') return resolve(null);
-        resolve({
-          rating: Number(d.querySelector('input[name="finishRating"]:checked')?.value || 0),
-          completedAt: new Date((date.value || today) + 'T12:00:00').getTime()
-        });
-      }, { once: true });
-      d.showModal();
-    });
-  }
 
   function updateQuickAdd() {
     if (!qaForm) return;
@@ -19136,7 +19175,7 @@ Return ONLY the JSON object, nothing else.`;
     const af = state.advancedFilters || {};
     let n = 0;
     if (af.ratingState && af.ratingState !== 'all') n++;
-    if ((af.ratingMin && af.ratingMin > 0) || (af.ratingMax != null && af.ratingMax < 5)) n++;
+    if ((af.ratingMin && af.ratingMin > 0) || (af.ratingMax != null && af.ratingMax < 10)) n++;
     if (af.yearMin != null || af.yearMax != null) n++;
     if (af.addedPeriod && af.addedPeriod !== 'all') n++;
     if (af.tag && af.tag !== 'all') n++;
@@ -19185,7 +19224,7 @@ Return ONLY the JSON object, nothing else.`;
     af.ratingState = document.getElementById('filterRatingState').value;
     af.ratingMin = parseInt(document.getElementById('filterRatingMin').value, 10) || 0;
     af.ratingMax = parseInt(document.getElementById('filterRatingMax').value, 10);
-    if (isNaN(af.ratingMax)) af.ratingMax = 5;
+    if (isNaN(af.ratingMax)) af.ratingMax = 10;
     const ymin = document.getElementById('filterYearMin').value.trim();
     const ymax = document.getElementById('filterYearMax').value.trim();
     af.yearMin = ymin ? parseInt(ymin, 10) : null;
@@ -19210,11 +19249,11 @@ Return ONLY the JSON object, nothing else.`;
     if (el && (el.tagName === 'INPUT')) el.addEventListener('input', applyAdvancedFilters);
   });
   document.getElementById('filterAdvClear').addEventListener('click', () => {
-    state.advancedFilters = { ratingMin: 0, ratingMax: 5, yearMin: null, yearMax: null, addedPeriod: 'all', ratingState: 'all', tag: 'all' };
+    state.advancedFilters = { ratingMin: 0, ratingMax: 10, yearMin: null, yearMax: null, addedPeriod: 'all', ratingState: 'all', tag: 'all' };
     // Reset the controls
     document.getElementById('filterRatingState').value = 'all';
     document.getElementById('filterRatingMin').value = '0';
-    document.getElementById('filterRatingMax').value = '5';
+    document.getElementById('filterRatingMax').value = '10';
     document.getElementById('filterYearMin').value = '';
     document.getElementById('filterYearMax').value = '';
     document.getElementById('filterAddedPeriod').value = 'all';
@@ -26925,14 +26964,16 @@ Don't be sycophantic. Don't pad responses with filler. Be useful, then be cute.`
   document.getElementById('rateNowBackdrop')?.addEventListener('click', e => { if (e.target===e.currentTarget) closeRateNowModal(); });
 
   // Central completion function — sets status + fires rating modal
-  function markGameComplete(game) {
-    if (!game) return;
+  async function markGameComplete(game) {
+    if (!game || !await finishExisting(game)) return;
     if (!Array.isArray(game.statusHistory)) game.statusHistory = [];
     game.statusHistory.push({ from: game.status||'backlog', to:'played', at:Date.now() });
     game.status = 'played';
     game.completedAt = game.completedAt || Date.now();
     game.updatedAt = Date.now();
-    saveState().then(() => { render(); if (!game.rating) openRateNowModal(game); else showToast(`Completed: ${game.title}`); });
+    await saveState();
+    render();
+    showToast(`Completed: ${game.title}`);
   }
 
   // Override all quick-done buttons to route through markGameComplete
