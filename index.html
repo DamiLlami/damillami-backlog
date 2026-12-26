@@ -10297,6 +10297,24 @@
     text-transform: uppercase; min-width: 36px; min-height: 36px; cursor: pointer; }
   #floatingActions:not(.open) .floating-saved, #floatingActions:not(.open) .floating-actions-buttons { display: none; }
   #floatingActions.open .floating-actions-inner { flex-wrap: wrap; }
+
+  .dupe-list { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+  .dupe-list:empty { display: none; }
+  .dupe-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px;
+    border-radius: 10px; border: 1px solid var(--copper); font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+  .dupe-row button { flex-shrink: 0; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: var(--copper); color: var(--bg); font-weight: 700; cursor: pointer; }
+  .continue-row { display: flex; gap: 8px; overflow-x: auto; width: 100%; padding-bottom: 4px; }
+  .continue-card { flex: 0 0 230px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    padding: 10px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); }
+  .continue-title { font-size: 13px; font-weight: 700; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .undo-bar { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    display: none; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box;
+    padding: 8px 8px 8px 14px; border-radius: 12px; border: 1px solid var(--copper); background: var(--bg-elevated);
+    color: var(--text); font-size: 13px; z-index: 1000; }
+  .undo-bar.show { display: flex; }
+  .undo-bar button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--copper);
+    color: var(--bg); font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -10638,6 +10656,7 @@
       </div>
     </div>
     <p class="qa-hint" id="qaHint" aria-live="polite"></p>
+    <div class="dupe-list" id="dupeList" aria-live="polite"></div>
     <!-- Row 3: Detailed Add centered -->
     <div class="add-actions-row">
       <button type="button" class="detailed-add-btn" id="detailedAddBtn">
@@ -11681,6 +11700,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="undo-bar" id="undoBar" role="status"><span></span><button type="button">Undo</button></div>
 
 <!-- Year in Review / Wrapped modal -->
 <div class="modal-backdrop wrapped-backdrop" id="wrappedBackdrop">
@@ -11982,7 +12002,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.11';
+  const APP_VERSION = 'v117.12';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -13621,8 +13641,55 @@
     `;
   }
 
+  // Undo: compare against what was last on screen, so every status change and
+  // delete is covered no matter which button caused it.
+  let undoBase = null, undoTimer;
+  function undoSig(g) {
+    return JSON.stringify([g.status,
+      (g.entries || []).map(e => [e.entryId, e.status]),
+      (g.seasons || []).map(s => [s.number, !!s.watched, !!s.inProgress])]);
+  }
+  function setUndoBase() {
+    undoBase = new Map(state.games.map((g, i) => [g.id, { i, sig: undoSig(g), json: JSON.stringify(g) }]));
+  }
+  function trackUndo() {
+    if (!undoBase) return setUndoBase();
+    const now = new Map(state.games.map(g => [g.id, g]));
+    const changed = [];
+    let removed = 0;
+    undoBase.forEach((old, id) => {
+      const g = now.get(id);
+      if (!g) removed++;
+      if (!g || undoSig(g) !== old.sig) changed.push(old);
+    });
+    setUndoBase();
+    if (!changed.length || (!state.games.length && removed > 1)) return;
+    const bar = document.getElementById('undoBar');
+    const first = JSON.parse(changed[0].json).title;
+    bar.querySelector('span').textContent = (removed ? 'Removed or merged: ' : 'Status changed: ')
+      + (changed.length > 1 ? changed.length + ' items' : first);
+    bar.querySelector('button').onclick = () => {
+      bar.classList.remove('show');
+      changed.sort((a, b) => a.i - b.i).forEach(old => {
+        const item = JSON.parse(old.json);
+        item.updatedAt = Date.now();
+        const at = state.games.findIndex(g => g.id === item.id);
+        if (at >= 0) state.games[at] = item;
+        else state.games.splice(old.i, 0, item);
+      });
+      setUndoBase();
+      saveState();
+      render();
+      showToast('Undone');
+    };
+    bar.classList.add('show');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => bar.classList.remove('show'), 6000);
+  }
+
   async function saveState(options = {}) {
     purgeAlbums();
+    if (!options.skipSync) trackUndo();
     try {
       await db.set(STORAGE_KEY, JSON.stringify({
         games: state.games,
@@ -14031,30 +14098,36 @@
       streakHtml = `<div class="streak-banner ${cls}"><span class="streak-fire">${fire}</span><span class="streak-text">${msg}</span>${streak.current >= 7 ? '<span class="streak-badge">' + streak.current + '</span>' : ''}</div>`;
     }
 
-    // === Smart pick-up ===
+    // === Continue row: everything in progress, most recent first ===
     let pickUpHtml = '';
-    const topPick = getSmartPickUp(inProgress);
-    if (topPick) {
-      const mt = topPick.mediaType || 'game';
-      const { text: progText } = getProgressInfo(topPick);
-      const verb = mt === 'tv' ? 'Watch another episode' : mt === 'book' ? 'Read some more' : mt === 'game' ? 'Play some more' : 'Continue';
-      const qf = mt === 'tv' ? 'currentEpisode' : mt === 'book' ? 'currentPage' : mt === 'game' ? 'hoursPlayed' : null;
-      const qa = mt === 'tv' ? 1 : mt === 'book' ? 20 : mt === 'game' ? 1 : 0;
-      const ql = mt === 'tv' ? '+1 ep' : mt === 'book' ? '+20 pg' : mt === 'game' ? '+1h' : '';
-      pickUpHtml = `<div class="pickup-card">
-        <div class="pickup-header"><span class="pickup-icon">${mediaTypeIcon(mt)}</span><span class="pickup-prompt">${verb}?</span></div>
-        <div class="pickup-title">${escapeHtml(topPick.title)}</div>
-        ${progText ? `<div class="pickup-progress">${progText}</div>` : ''}
-        <div class="pickup-actions">
-          ${qf ? `<button class="now-quick-btn" data-quick-id="${topPick.id}" data-quick-field="${qf}" data-quick-amt="${qa}">${ql}</button>` : ''}
-          <button class="now-quick-btn" data-quick-done="${topPick.id}">✓ Done</button>
-          <button class="now-quick-btn" data-journal-toggle="${topPick.id}">💭 Thought</button>
-        </div>
-        <div class="journal-inline" id="journalInline_${topPick.id}" style="display:none;">
-          <input type="text" class="journal-text-input" id="journalText_${topPick.id}" placeholder="What happened? How was it?" autocomplete="off">
-          <button class="now-quick-btn" data-journal-save="${topPick.id}">Save</button>
-        </div>
-      </div>`;
+    if (inProgress.length) {
+      const items = [...inProgress].sort((a, b) => (b.updatedAt || b.addedAt || 0) - (a.updatedAt || a.addedAt || 0));
+      const cards = items.map(g => {
+        const mt = g.mediaType || 'game';
+        const { text: progText } = getProgressInfo(g);
+        const season = mt === 'tv' && g.seasons?.length
+          ? (g.seasons.find(s => s.inProgress) || g.seasons.find(s => !s.watched)) : null;
+        const qf = mt === 'tv' ? 'currentEpisode' : mt === 'book' ? 'currentPage' : mt === 'game' ? 'hoursPlayed' : null;
+        const qa = mt === 'book' ? 20 : 1;
+        const ql = mt === 'tv' ? '+1 ep' : mt === 'book' ? '+20 pg' : '+1h';
+        const done = season
+          ? `<button class="now-quick-btn" data-finish-season="${season.number}" data-id="${g.id}">✓ Finish S${season.number}</button>`
+          : `<button class="now-quick-btn" data-quick-done="${g.id}">✓ Finished</button>`;
+        return `<div class="continue-card">
+          <div class="continue-title">${mediaTypeIcon(mt)} ${escapeHtml(g.title)}</div>
+          ${progText ? `<div class="pickup-progress">${progText}</div>` : ''}
+          <div class="pickup-actions">
+            ${done}
+            ${qf ? `<button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="${qf}" data-quick-amt="${qa}">${ql}</button>` : ''}
+            <button class="now-quick-btn" data-journal-toggle="${g.id}" aria-label="Add a thought">💭</button>
+          </div>
+          <div class="journal-inline" id="journalInline_${g.id}" style="display:none;">
+            <input type="text" class="journal-text-input" id="journalText_${g.id}" placeholder="How was it?" autocomplete="off">
+            <button class="now-quick-btn" data-journal-save="${g.id}">Save</button>
+          </div>
+        </div>`;
+      }).join('');
+      pickUpHtml = `<div class="continue-row" aria-label="Continue">${cards}</div>`;
     }
 
     // === Hot Takes Callout ===
@@ -14432,8 +14505,8 @@
       `;
     }).join('');
 
-    // Dashboard sections all removed — nothing renders here now
-    el.innerHTML = '';
+    // Only the Continue row renders here
+    el.innerHTML = pickUpHtml;
     el.querySelectorAll('[data-quick-id]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
@@ -14475,6 +14548,12 @@
     if (seeAllBtn) seeAllBtn.addEventListener('click', e => { e.stopPropagation(); openHotTakes(); });
 
     // Wire "Done" buttons
+    el.querySelectorAll('[data-finish-season]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const game = state.games.find(g => g.id === btn.dataset.id);
+        if (game) setSeasonState(game, Number(btn.dataset.finishSeason), 'watched');
+      });
+    });
     el.querySelectorAll('[data-quick-done]').forEach(btn => {
       btn.addEventListener('click', async e => {
         e.stopPropagation();
@@ -14613,6 +14692,7 @@
 
   function render() {
     purgeAlbums();
+    setUndoBase();
     // Milestone detection: check if completions crossed a milestone boundary
     const currentCompletions = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
     if (_lastKnownCompletions >= 0 && currentCompletions > _lastKnownCompletions) {
@@ -17747,6 +17827,54 @@ Return ONLY the JSON object, nothing else.`;
     if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   });
 
+  // Warn about titles already in the library while typing
+  function findDupes(text) {
+    const norm = v => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const q = norm(text);
+    if (q.length < 2) return [];
+    const hits = [];
+    state.games.forEach(g => [g, ...(g.entries || [])].forEach(item => {
+      const t = norm(item.title);
+      if (t === q || (q.length >= 4 && t.includes(q))) hits.push({ g, item, exact: t === q });
+    }));
+    return hits.sort((a, b) => b.exact - a.exact).slice(0, 3);
+  }
+
+  function showDupes(text) {
+    const box = document.getElementById('dupeList');
+    box.textContent = '';
+    findDupes(text).forEach(({ g, item }) => {
+      const status = normalizeStatus(item.status);
+      const mt = g.mediaType || 'game';
+      const row = document.createElement('div');
+      row.className = 'dupe-row';
+      const label = document.createElement('span');
+      const where = status === 'played' ? 'completed' : status === 'in-progress' ? 'in progress'
+        : status === 'backlog' ? 'in your backlog' : status;
+      label.textContent = `${mediaTypeIcon(mt)} ${item.title} is already ${where}`;
+      row.appendChild(label);
+      if (status !== 'played') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Mark finished';
+        btn.onclick = async () => {
+          if (!await finishExisting(item)) return;
+          if (!Array.isArray(g.statusHistory)) g.statusHistory = [];
+          g.statusHistory.push({ from: item.status || 'backlog', to: 'played', at: Date.now() });
+          item.status = 'played';
+          g.updatedAt = Date.now();
+          if (item !== g) recomputeSeriesAggregate(g);
+          document.getElementById('titleInput').value = '';
+          updateQuickAdd();
+          await saveState();
+          render();
+        };
+        row.appendChild(btn);
+      }
+      box.appendChild(row);
+    });
+  }
+
   function updateQuickAdd() {
     if (!qaForm) return;
     const mode = qaForm.querySelector('input[name="qaMode"]:checked')?.value || 'played';
@@ -17757,6 +17885,7 @@ Return ONLY the JSON object, nothing else.`;
     });
     const title = document.getElementById('titleInput').value.trim();
     qaForm.classList.toggle('has-title', !!title);
+    showDupes(title);
     document.getElementById('qaHint').textContent = title
       ? `Tap a button to find “${title}”.`
       : 'Type a title, then tap where it goes.';
