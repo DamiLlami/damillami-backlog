@@ -10315,6 +10315,34 @@
   .undo-bar.show { display: flex; }
   .undo-bar button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--copper);
     color: var(--bg); font-weight: 700; cursor: pointer; }
+
+  /* ---- Redesign ---- */
+  .stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 6px 0; }
+  .stats > * { display: flex; align-items: baseline; gap: 5px; padding: 0; margin: 0; border: 0; background: none; }
+  .stats > * > * { font-size: 13px !important; margin: 0 !important; }
+  #addForm.add-bar { display: flex; flex-direction: column; }
+  .find-list { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; font-size: 12px; color: var(--text); }
+  .find-list:empty { display: none; }
+  .find-row { --kind: #9B59B6; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+    padding: 6px; border-radius: 12px; border: 1px solid var(--kind); }
+  .find-row[data-kind="movie"] { --kind: #E74C3C; }
+  .find-row[data-kind="tv"] { --kind: #3498DB; }
+  .find-row[data-kind="book"] { --kind: #27AE60; }
+  .find-cover { width: 40px; height: 56px; object-fit: cover; border-radius: 6px; background: var(--kind); }
+  .find-label { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+  .find-label small { display: block; font-weight: 400; opacity: 0.75; }
+  .find-list button, #detailClose { min-height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--text); font-family: inherit; cursor: pointer; }
+  .find-status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .find-manual { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .card:not(.in-sheet) { cursor: pointer; }
+  .card:not(.in-sheet) > :not(.card-top):not(.merge-checkbox), .card:not(.in-sheet) .card-actions { display: none !important; }
+  .detail-sheet { position: fixed; inset: 0; z-index: 900; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(0,0,0,0.65); }
+  .detail-sheet.show { display: flex; }
+  .detail-panel { width: min(560px, 100%); max-height: 88%; overflow-y: auto; box-sizing: border-box; padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0; background: var(--bg-elevated); display: flex; flex-direction: column; gap: 10px; }
+  .detail-panel #detailClose { align-self: flex-start; }
 </style>
 </head>
 <body>
@@ -10623,39 +10651,13 @@
     </div>
   </div>
 
+  <div class="now-dashboard" id="nowDashboard"></div>
   <form class="add-bar" id="addForm" autocomplete="off">
     <!-- Row 2: Title search + Go button -->
     <div class="add-title-row">
-      <input type="text" id="titleInput" class="add-title-input" placeholder="Add to library: media title…" required autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <input type="text" id="titleInput" class="add-title-input" placeholder="Search your library or add something" autocomplete="off" autocapitalize="words" enterkeyhint="done">
     </div>
-    <div class="qa-mode" role="radiogroup" aria-label="Status to add with">
-      <label><input type="radio" name="qaMode" value="played" checked><b>Completed</b></label>
-      <label><input type="radio" name="qaMode" value="in-progress"><b>In progress</b></label>
-      <label><input type="radio" name="qaMode" value="dnf"><b>Did Not Finish</b></label>
-    </div>
-    <div class="qa-grid">
-      <div class="qa-tile" data-kind="game" role="group" aria-label="Game">
-        <span class="qa-name"><span class="qa-icon" aria-hidden="true">🎮</span>Game</span>
-        <button type="submit" class="qa-btn qa-later" data-type="game" data-status="backlog">+ Backlog</button>
-        <button type="submit" class="qa-btn qa-now" data-type="game" data-status="played" data-done="Played" data-doing="Playing">Played</button>
-      </div>
-      <div class="qa-tile" data-kind="movie" role="group" aria-label="Movie">
-        <span class="qa-name"><span class="qa-icon" aria-hidden="true">🎬</span>Movie</span>
-        <button type="submit" class="qa-btn qa-later" data-type="movie" data-status="backlog">+ Backlog</button>
-        <button type="submit" class="qa-btn qa-now" data-type="movie" data-status="played" data-done="Watched" data-doing="Watching">Watched</button>
-      </div>
-      <div class="qa-tile" data-kind="tv" role="group" aria-label="TV show">
-        <span class="qa-name"><span class="qa-icon" aria-hidden="true">📺</span>TV show</span>
-        <button type="submit" class="qa-btn qa-later" data-type="tv" data-status="backlog">+ Backlog</button>
-        <button type="submit" class="qa-btn qa-now" data-type="tv" data-status="played" data-done="Watched" data-doing="Watching">Watched</button>
-      </div>
-      <div class="qa-tile" data-kind="book" role="group" aria-label="Book">
-        <span class="qa-name"><span class="qa-icon" aria-hidden="true">📚</span>Book</span>
-        <button type="submit" class="qa-btn qa-later" data-type="book" data-status="backlog">+ Backlog</button>
-        <button type="submit" class="qa-btn qa-now" data-type="book" data-status="played" data-done="Read" data-doing="Reading">Read</button>
-      </div>
-    </div>
-    <p class="qa-hint" id="qaHint" aria-live="polite"></p>
+    <div class="find-list" id="findList" aria-live="polite"></div>
     <div class="dupe-list" id="dupeList" aria-live="polite"></div>
     <!-- Row 3: Detailed Add centered -->
     <div class="add-actions-row">
@@ -10814,7 +10816,6 @@
     <div class="filter-group platform-filter" id="platformFilterGroup"></div>
   </div><!-- /.toolbar -->
 
-  <div class="now-dashboard" id="nowDashboard"></div>
 
   <!-- Layout toggle lives here — controls the columns below it -->
   <div class="library-controls">
@@ -10934,71 +10935,7 @@
   </div>
 </div>
 
-<!-- Quick Mode FAB — bottom right -->
-<button class="quick-fab" id="quickFab" type="button" aria-label="Quick actions">
-  <span class="quick-fab-icon">⚡</span>
-</button>
 
-<!-- Quick Mode sheet -->
-<div class="quick-sheet-backdrop" id="quickSheetBackdrop">
-  <div class="quick-sheet" id="quickSheet">
-    <div class="quick-sheet-handle"></div>
-    <div class="quick-sheet-title">Quick Mode</div>
-    <div class="quick-sheet-actions">
-      <button class="quick-action-btn" id="qaQuickAdd">
-        <span class="qa-icon">➕</span>
-        <span class="qa-label">Quick Add</span>
-        <span class="qa-desc">Search + add in 2 taps</span>
-      </button>
-      <button class="quick-action-btn" id="qaQuickComplete">
-        <span class="qa-icon">✓</span>
-        <span class="qa-label">Quick Complete</span>
-        <span class="qa-desc">Finish something + rate it</span>
-      </button>
-      <button class="quick-action-btn" id="qaLogProgress">
-        <span class="qa-icon">+</span>
-        <span class="qa-label">Log Progress</span>
-        <span class="qa-desc">+1 ep or +1h on current item</span>
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- Quick Add sheet -->
-<div class="quick-sheet-backdrop" id="quickAddBackdrop">
-  <div class="quick-sheet">
-    <div class="quick-sheet-handle"></div>
-    <div class="quick-sheet-title">⚡ Quick Add</div>
-    <input type="text" id="quickAddInput" class="quick-add-input" placeholder="Search title…" autocomplete="off">
-    <div class="quick-add-results" id="quickAddResults"></div>
-    <div class="quick-add-status-row">
-      <button class="quick-status-btn active" data-qs="backlog">Backlog</button>
-      <button class="quick-status-btn" data-qs="in-progress">Playing</button>
-      <button class="quick-status-btn" data-qs="played">Done</button>
-      <button class="quick-status-btn" data-qs="dnf">DNF</button>
-    </div>
-    <button class="btn" id="quickAddConfirmBtn" style="width:100%;margin-top:10px;">Add</button>
-  </div>
-</div>
-
-<!-- Quick Complete sheet -->
-<div class="quick-sheet-backdrop" id="quickCompleteBackdrop">
-  <div class="quick-sheet">
-    <div class="quick-sheet-handle"></div>
-    <div class="quick-sheet-title">✓ Quick Complete</div>
-    <div class="qc-desc">Tap an item to mark it done and rate it</div>
-    <div id="quickCompleteList"></div>
-  </div>
-</div>
-
-<!-- Quick Log Progress sheet -->
-<div class="quick-sheet-backdrop" id="quickLogBackdrop">
-  <div class="quick-sheet">
-    <div class="quick-sheet-handle"></div>
-    <div class="quick-sheet-title">+ Log Progress</div>
-    <div id="quickLogList"></div>
-  </div>
-</div>
 
 <!-- Immediate Rating Modal — fires when any item is completed -->
 <div class="modal-backdrop" id="rateNowBackdrop">
@@ -11700,6 +11637,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="detail-sheet" id="detailSheet"><div class="detail-panel"><button type="button" id="detailClose">← Back</button><div class="detail-body"></div></div></div>
 <div class="undo-bar" id="undoBar" role="status"><span></span><button type="button">Undo</button></div>
 
 <!-- Year in Review / Wrapped modal -->
@@ -12002,7 +11940,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v117.12';
+  const APP_VERSION = 'v118';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -13645,9 +13583,10 @@
   // delete is covered no matter which button caused it.
   let undoBase = null, undoTimer;
   function undoSig(g) {
-    return JSON.stringify([g.status,
-      (g.entries || []).map(e => [e.entryId, e.status]),
-      (g.seasons || []).map(s => [s.number, !!s.watched, !!s.inProgress])]);
+    return JSON.stringify([g.status, g.title, g.rating || 0, g.notes || '', g.completedAt || 0,
+      g.currentEpisode || 0, g.currentPage || 0, g.hoursPlayed || 0,
+      (g.entries || []).map(e => [e.entryId, e.status, e.rating || 0]),
+      (g.seasons || []).map(s => [s.number, !!s.watched, !!s.inProgress, s.rating || 0, s.completedAt || 0])]);
   }
   function setUndoBase() {
     undoBase = new Map(state.games.map((g, i) => [g.id, { i, sig: undoSig(g), json: JSON.stringify(g) }]));
@@ -13660,13 +13599,14 @@
     undoBase.forEach((old, id) => {
       const g = now.get(id);
       if (!g) removed++;
-      if (!g || undoSig(g) !== old.sig) changed.push(old);
+      // Skip items still being filled in by the automatic lookup
+      if (!g || (undoSig(g) !== old.sig && !JSON.parse(old.json).classifying)) changed.push(old);
     });
     setUndoBase();
     if (!changed.length || (!state.games.length && removed > 1)) return;
     const bar = document.getElementById('undoBar');
     const first = JSON.parse(changed[0].json).title;
-    bar.querySelector('span').textContent = (removed ? 'Removed or merged: ' : 'Status changed: ')
+    bar.querySelector('span').textContent = (removed ? 'Removed or merged: ' : 'Changed: ')
       + (changed.length > 1 ? changed.length + ' items' : first);
     bar.querySelector('button').onclick = () => {
       bar.classList.remove('show');
@@ -13683,6 +13623,7 @@
       showToast('Undone');
     };
     bar.classList.add('show');
+    document.getElementById('toast').classList.remove('show');
     clearTimeout(undoTimer);
     undoTimer = setTimeout(() => bar.classList.remove('show'), 6000);
   }
@@ -14112,7 +14053,7 @@
         const ql = mt === 'tv' ? '+1 ep' : mt === 'book' ? '+20 pg' : '+1h';
         const done = season
           ? `<button class="now-quick-btn" data-finish-season="${season.number}" data-id="${g.id}">✓ Finish S${season.number}</button>`
-          : `<button class="now-quick-btn" data-quick-done="${g.id}">✓ Finished</button>`;
+          : `<button class="now-quick-btn" data-quick-done="${g.id}">✓ Completed</button>`;
         return `<div class="continue-card">
           <div class="continue-title">${mediaTypeIcon(mt)} ${escapeHtml(g.title)}</div>
           ${progText ? `<div class="pickup-progress">${progText}</div>` : ''}
@@ -14129,381 +14070,6 @@
       }).join('');
       pickUpHtml = `<div class="continue-row" aria-label="Continue">${cards}</div>`;
     }
-
-    // === Hot Takes Callout ===
-    let hotTakeHtml = '';
-    const hotTakeOpinions = JSON.parse(localStorage.getItem('hotTakeOpinions') || '{}');
-    const hotTakes = state.games.filter(g => {
-      if (typeof g.rating !== 'number' || g.rating === 0) return false;
-      const pub = typeof g.imdbRating === 'number' ? g.imdbRating : null;
-      return pub && Math.abs(g.rating - pub) >= 3;
-    }).sort((a, b) => Math.abs(b.rating - b.imdbRating) - Math.abs(a.rating - a.imdbRating));
-
-    // Reverse detector — suspiciously aligned with critics
-    const criticsAligned = state.games.filter(g => {
-      if (typeof g.rating !== 'number' || g.rating === 0) return false;
-      const pub = typeof g.imdbRating === 'number' ? g.imdbRating : null;
-      return pub && Math.abs(g.rating - pub) <= 0.5;
-    });
-
-    if (hotTakes.length > 0) {
-      const top = hotTakes[0];
-      const diff = top.rating - top.imdbRating;
-      const opinion = diff > 0 ? 'You rated it higher' : 'You rated it lower';
-      const agree = hotTakeOpinions[top.id] === 'agree';
-      const disagree = hotTakeOpinions[top.id] === 'disagree';
-      const reverseNote = criticsAligned.length >= 5
-        ? `<div class="hot-take-reverse">🤝 Critic twin: You're within 0.5pts of consensus on <strong>${criticsAligned.length}</strong> items</div>`
-        : '';
-      hotTakeHtml = `<div class="hot-take-banner">
-        <span class="hot-take-icon">🌶️</span>
-        <div class="hot-take-text">
-          <strong>Hot Take:</strong> You gave <em>${escapeHtml(top.title)}</em> a <strong>${top.rating}/10</strong> — public says <strong>${top.imdbRating}/10</strong>. ${opinion} by ${Math.abs(diff).toFixed(1)} pts.
-          <div class="hot-take-actions">
-            <button class="hot-take-verdict ${agree ? 'active-agree' : ''}" data-ht-opinion="${top.id}" data-ht-val="agree">✅ I stand by it</button>
-            <button class="hot-take-verdict ${disagree ? 'active-disagree' : ''}" data-ht-opinion="${top.id}" data-ht-val="disagree">😬 Fair enough</button>
-            <button class="hot-take-see-all" id="hotTakeSeeAllBtn">See all ${hotTakes.length} →</button>
-          </div>
-          ${reverseNote}
-        </div>
-      </div>`;
-    }
-
-    // === Milestone Countdown ===
-    let milestoneHtml = '';
-    const totalCompleted = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
-    const nextMilestone = [10,25,50,75,100,150,200,250,300,400,500,1000].find(m => m > totalCompleted);
-    if (nextMilestone && totalCompleted >= 5) {
-      const remaining = nextMilestone - totalCompleted;
-      milestoneHtml = `<div class="milestone-countdown">
-        <span class="milestone-icon">🎯</span>
-        <span class="milestone-text">${remaining} more completion${remaining !== 1 ? 's' : ''} to reach <strong>${nextMilestone}</strong></span>
-      </div>`;
-    }
-
-    // === "Almost there" badge nudges — deferred so they never block render ===
-    let almostHtml = '';
-    // Computed from previously cached result, updated async
-    if (state._cachedAlmostHtml !== undefined) almostHtml = state._cachedAlmostHtml;
-
-    // === Smart Status Suggestions (dismissible) ===
-    let suggestionsHtml = '';
-    let readyHtml = '';
-    let waitingRoomHtml = '';
-    try {
-    const dismissed = JSON.parse(localStorage.getItem('dismissedSuggestions') || '{}');
-    const suggestions = [];
-    // Stalled in-progress → suggest On Hold
-    state.games.forEach(g => {
-      if (normalizeStatus(g.status) !== 'in-progress') return;
-      const lastTouch = g.updatedAt || g.startedAt || g.addedAt || 0;
-      const days = Math.floor((Date.now() - lastTouch) / 86400000);
-      if (days >= 30 && !dismissed['stalled_' + g.id]) {
-        suggestions.push({ id: 'stalled_' + g.id, gameId: g.id, icon: '⏸', text: `You haven't updated <strong>${escapeHtml(g.title)}</strong> in ${days} days. Move to On Hold?`, action: 'on-hold', actionLabel: 'On Hold' });
-      }
-    });
-    // Completed items with no rating → suggest rating
-    const unratedCount = state.games.filter(g => normalizeStatus(g.status) === 'played' && (!g.rating || g.rating === 0)).length;
-    if (unratedCount >= 3 && !dismissed['rate_unrated']) {
-      suggestions.push({ id: 'rate_unrated', icon: '⭐', text: `You have <strong>${unratedCount} completed items</strong> without ratings. Rate a few?`, actionLabel: null });
-    }
-    if (suggestions.length > 0) {
-      suggestionsHtml = `<div class="suggestions-section">
-        <div class="suggestions-header">💡 Suggestions</div>
-        ${suggestions.slice(0, 3).map(s => `<div class="suggestion-card" data-suggestion-id="${s.id}">
-          <span class="suggestion-icon">${s.icon}</span>
-          <span class="suggestion-text">${s.text}</span>
-          <div class="suggestion-actions">
-            ${s.action ? `<button class="now-quick-btn" data-suggest-accept="${s.id}" data-suggest-game="${s.gameId || ''}" data-suggest-status="${s.action || ''}">✓ ${s.actionLabel}</button>` : ''}
-            <button class="now-quick-btn" data-suggest-dismiss="${s.id}">✗ Dismiss</button>
-          </div>
-        </div>`).join('')}
-      </div>`;
-    }
-
-    // === Ready to Start Detector ===
-    const readyItems = state.games.filter(g => {
-      if (normalizeStatus(g.status) !== 'backlog') return false;
-      if (!g.releaseDate) return false;
-      const rd = new Date(g.releaseDate);
-      return rd <= todayDate;
-    });
-    if (readyItems.length > 0) {
-      readyHtml = `<div class="ready-section">
-        <div class="ready-header">🟢 Ready to Start (${readyItems.length})</div>
-        ${readyItems.slice(0, 4).map(g => `<div class="ready-item">
-          <span class="ready-item-icon">${mediaTypeIcon(g.mediaType || 'game')}</span>
-          <span class="ready-item-title">${escapeHtml(g.title)}</span>
-          <span class="ready-item-released">Released!</span>
-        </div>`).join('')}
-      </div>`;
-    }
-
-    // === Waiting Room Dashboard ===
-    const waitingItems = state.games.filter(g => (g.status || '').toLowerCase() === 'waiting');
-    if (waitingItems.length > 0) {
-      const waitCards = waitingItems.sort((a, b) => {
-        const da = a.releaseDate ? new Date(a.releaseDate).getTime() : Infinity;
-        const db = b.releaseDate ? new Date(b.releaseDate).getTime() : Infinity;
-        return da - db;
-      }).slice(0, 6).map(g => {
-        let dateStr = '';
-        if (g.releaseDate) {
-          const rel = new Date(g.releaseDate);
-          if (rel > todayDate) {
-            const daysUntil = Math.ceil((rel - todayDate) / 86400000);
-            dateStr = daysUntil <= 30
-              ? `<span class="upcoming-countdown">${daysUntil}d</span>`
-              : `<span class="upcoming-date">${rel.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</span>`;
-          } else {
-            dateStr = `<span class="ready-item-released">Available!</span>`;
-          }
-        } else {
-          dateStr = `<span class="upcoming-date">TBD</span>`;
-        }
-        return `<div class="upcoming-item"><span class="upcoming-item-icon">${mediaTypeIcon(g.mediaType || 'game')}</span><span class="upcoming-item-title">${escapeHtml(g.title)}</span>${dateStr}</div>`;
-      }).join('');
-      waitingRoomHtml = `<div class="waiting-room-section">
-        <div class="upcoming-header">⏳ Waiting Room (${waitingItems.length})</div>
-        ${waitCards}
-      </div>`;
-    }
-    } catch(e) { console.error('Dashboard section error:', e); }
-
-    // === Library Health Score ===
-    let healthHtml = '';
-    if (state.games.length >= 5) {
-      const totalItems = state.games.length;
-      const completedCount = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
-      const ratedCount = state.games.filter(g => typeof g.rating === 'number' && g.rating > 0).length;
-      const staleBacklog = state.games.filter(g => {
-        if (normalizeStatus(g.status) !== 'backlog') return false;
-        const last = g.updatedAt || g.addedAt || 0;
-        return (Date.now() - last) > 365 * 86400000;
-      }).length;
-      const backlogCount = state.games.filter(g => normalizeStatus(g.status) === 'backlog').length;
-      const typesUsed = new Set(state.games.map(g => g.mediaType || 'game')).size;
-      const streak = computeStreak();
-
-      // Score components (each 0-20, total 0-100)
-      const streakScore = Math.min(20, streak.current >= 30 ? 20 : streak.current >= 14 ? 16 : streak.current >= 7 ? 12 : streak.current >= 3 ? 8 : streak.current >= 1 ? 4 : 0);
-      const completionRate = totalItems > 0 ? completedCount / totalItems : 0;
-      const completionScore = Math.min(20, Math.round(completionRate * 25)); // 80% = 20
-      const ratingRate = completedCount > 0 ? ratedCount / completedCount : 0;
-      const ratingScore = Math.min(20, Math.round(ratingRate * 20));
-      const freshness = backlogCount > 0 ? 1 - (staleBacklog / backlogCount) : 1;
-      const freshnessScore = Math.min(20, Math.round(freshness * 20));
-      const diversityScore = Math.min(20, typesUsed * 4); // 5 types = 20
-
-      const healthScore = streakScore + completionScore + ratingScore + freshnessScore + diversityScore;
-      const healthLabel = healthScore >= 90 ? 'Legendary' : healthScore >= 75 ? 'Excellent' : healthScore >= 60 ? 'Healthy' : healthScore >= 40 ? 'Needs Love' : 'Critical';
-      const healthColor = healthScore >= 75 ? 'var(--sage)' : healthScore >= 50 ? 'var(--gold)' : healthScore >= 25 ? 'var(--copper)' : '#E89090';
-
-      healthHtml = `<div class="health-section">
-        <div class="health-header">❤️ Library Health</div>
-        <div class="health-score-row">
-          <div class="health-score" style="color:${healthColor}">${healthScore}</div>
-          <div class="health-label" style="color:${healthColor}">${healthLabel}</div>
-        </div>
-        <div class="health-bar"><div class="health-bar-fill" style="width:${healthScore}%; background:${healthColor};"></div></div>
-        <div class="health-breakdown">
-          <span title="Streak activity">🔥 ${streakScore}</span>
-          <span title="Completion rate">✅ ${completionScore}</span>
-          <span title="Rating coverage">⭐ ${ratingScore}</span>
-          <span title="Backlog freshness">🧹 ${freshnessScore}</span>
-          <span title="Media diversity">🎭 ${diversityScore}</span>
-        </div>
-      </div>`;
-    }
-
-    // === Seasonal Picks ===
-    let seasonalHtml = '';
-    const mo = new Date().getMonth(); // 0-indexed
-    const SEASONAL_CONFIG = [
-      { months: [9],       icon: '🎃', label: 'Spooktober Picks', genres: ['horror','thriller','supernatural','psychological','dark fantasy','mystery','suspense','survival horror'] },
-      { months: [10,11,0], icon: '❄️', label: 'Winter Cozy Picks', genres: ['family','fantasy','slice of life','comfort','holiday','adventure','animation','animated','drama','rpg'] },
-      { months: [1,2,3],   icon: '🌸', label: 'Spring Picks', genres: ['romance','coming-of-age','drama','indie','comedy','slice of life','music'] },
-      { months: [4,5,6],   icon: '☀️', label: 'Summer Blockbusters', genres: ['action','adventure','sci-fi','science fiction','superhero','blockbuster','shooter','fighting','open world'] },
-      { months: [7,8],     icon: '🔥', label: 'Late Summer Picks', genres: ['thriller','mystery','war','historical','crime','noir','stealth','strategy'] },
-    ];
-    const season = SEASONAL_CONFIG.find(s => s.months.includes(mo));
-    if (season) {
-      const seasonGenres = new Set(season.genres);
-      const seasonalItems = state.games.filter(g => {
-        if (normalizeStatus(g.status) !== 'backlog') return false;
-        const genre = (g.genre || '').toLowerCase();
-        return seasonGenres.has(genre) || season.genres.some(sg => genre.includes(sg));
-      });
-      if (seasonalItems.length > 0) {
-        const cards = seasonalItems.slice(0, 6).map(g => {
-          const mt = g.mediaType || 'game';
-          return `<div class="seasonal-item"><span class="seasonal-item-icon">${mediaTypeIcon(mt)}</span><span class="seasonal-item-title">${escapeHtml(g.title)}</span><span class="seasonal-item-genre">${escapeHtml(g.genre || '')}</span></div>`;
-        }).join('');
-        seasonalHtml = `<div class="seasonal-section"><div class="seasonal-header">${season.icon} ${season.label} from Your Backlog (${seasonalItems.length})</div>${cards}</div>`;
-      }
-    }
-
-    // === Upcoming / unreleased + waiting for continuation ===
-    let upcomingHtml = '';
-    const todayDate = new Date(); todayDate.setHours(0,0,0,0);
-    const sevenDaysOut = new Date(todayDate.getTime() + 7 * 86400000);
-    const upcoming = state.games.filter(g => {
-      if (g.releaseDate && new Date(g.releaseDate) > todayDate) return true;
-      if (!g.releaseDate && typeof g.year === 'number' && g.year > todayDate.getFullYear()) return true;
-      if ((g.status || '').toLowerCase() === 'waiting' && g.releaseDate && new Date(g.releaseDate) > todayDate) return true;
-      return false;
-    }).sort((a, b) => {
-      const da = a.releaseDate ? new Date(a.releaseDate).getTime() : new Date(a.year || 9999, 0, 1).getTime();
-      const db = b.releaseDate ? new Date(b.releaseDate).getTime() : new Date(b.year || 9999, 0, 1).getTime();
-      return da - db;
-    });
-
-    if (upcoming.length > 0) {
-      const thisWeek = upcoming.filter(g => g.releaseDate && new Date(g.releaseDate) <= sevenDaysOut);
-      let thisWeekHtml = '';
-      if (thisWeek.length > 0) {
-        const weekCards = thisWeek.map(g => {
-          const mt = g.mediaType || 'game';
-          const rel = new Date(g.releaseDate);
-          const daysUntil = Math.ceil((rel - todayDate) / 86400000);
-          const cover = g.coverUrl
-            ? `<div class="upcoming-item-cover" style="background-image:url('${g.coverUrl}')"></div>`
-            : `<div class="upcoming-item-cover">${mediaTypeIcon(mt)}</div>`;
-          const when = daysUntil === 0 ? '🟢 TODAY' : daysUntil === 1 ? '🟡 TOMORROW' : `${daysUntil}d`;
-          return `<div class="upcoming-item">${cover}<span class="upcoming-item-title">${escapeHtml(g.title)}</span><span class="upcoming-countdown">${when}</span></div>`;
-        }).join('');
-        thisWeekHtml = `<div class="upcoming-this-week"><div class="upcoming-this-week-header">🟢 Releasing This Week (${thisWeek.length})</div>${weekCards}</div>`;
-      }
-      const remaining = upcoming.filter(g => !thisWeek.includes(g)).slice(0, 6);
-      const restCards = remaining.map(g => {
-        const mt = g.mediaType || 'game';
-        const cover = g.coverUrl
-          ? `<div class="upcoming-item-cover" style="background-image:url('${g.coverUrl}')"></div>`
-          : `<div class="upcoming-item-cover">${mediaTypeIcon(mt)}</div>`;
-        let dateStr = '';
-        if (g.releaseDate) {
-          const rel = new Date(g.releaseDate);
-          const daysUntil = Math.ceil((rel - todayDate) / 86400000);
-          dateStr = daysUntil <= 30
-            ? `<span class="upcoming-countdown pulse">🔮 ${daysUntil}d</span>`
-            : `<span class="upcoming-date">${rel.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</span>`;
-        } else if (g.year) {
-          dateStr = `<span class="upcoming-date">${g.year}</span>`;
-        }
-        return `<div class="upcoming-item">${cover}<span class="upcoming-item-title">${escapeHtml(g.title)}</span>${dateStr}</div>`;
-      }).join('');
-      upcomingHtml = `${thisWeekHtml}${restCards ? `<div class="upcoming-section"><div class="upcoming-header">🔮 Upcoming (${upcoming.length})</div>${restCards}</div>` : ''}`;
-    }
-
-    // === In-app reminders ===
-    // Check for gentle nudge conditions and show a contextual reminder at the top.
-    let reminderHtml = '';
-    const now = Date.now();
-    const DAY = 86400000;
-
-    // 1. Stale in-progress items (no updatedAt change in 7+ days)
-    if (inProgress.length > 0) {
-      const stale = inProgress.filter(g => {
-        const lastTouch = g.updatedAt || g.startedAt || g.addedAt || 0;
-        return (now - lastTouch) > 7 * DAY;
-      });
-      if (stale.length > 0) {
-        const names = stale.slice(0, 3).map(g => g.title).join(', ');
-        const more = stale.length > 3 ? ` and ${stale.length - 3} more` : '';
-        reminderHtml = `<div class="now-reminder">💭 You haven't updated <strong>${escapeHtml(names)}${more}</strong> in a while — still working on ${stale.length === 1 ? 'it' : 'them'}?</div>`;
-      }
-    }
-
-    // 2. Big backlog with nothing in progress
-    if (inProgress.length === 0) {
-      const backlog = state.games.filter(g => normalizeStatus(g.status) === 'backlog');
-      if (backlog.length >= 5) {
-        reminderHtml = `<div class="now-reminder">📚 You have <strong>${backlog.length} things</strong> in your backlog and nothing in progress — time to start something? Try <strong>🎲 Surprise Me</strong>.</div>`;
-      }
-    }
-
-    // 3. Unrated completed items
-    const unratedCompleted = state.games.filter(g => normalizeStatus(g.status) === 'played' && (!g.rating || g.rating === 0));
-    if (!reminderHtml && unratedCompleted.length >= 5) {
-      reminderHtml = `<div class="now-reminder">⭐ You have <strong>${unratedCompleted.length} completed items</strong> without a rating — rate a few to improve your recommendations and achievements.</div>`;
-    }
-
-    if (inProgress.length === 0) {
-      el.innerHTML = '';
-      return;
-    }
-
-    const cardCount = inProgress.length;
-    const nowCardsClass = 'now-cards'; // always 2-col grid via CSS
-
-    // === Up Next ===
-    const upNextItems = state.games.filter(g => g.upNext && normalizeStatus(g.status) === 'backlog');
-    let upNextHtml = '';
-    if (upNextItems.length > 0) {
-      const upNextCards = upNextItems.map(g => {
-        const mt = g.mediaType || 'game';
-        const cover = g.coverUrl
-          ? `<div class="up-next-card-cover" style="background-image:url('${g.coverUrl}')"></div>`
-          : `<div class="up-next-card-cover up-next-card-cover-empty">${mediaTypeIcon(mt)}</div>`;
-        return `
-          <div class="up-next-card" data-now-open="${g.id}" title="Open ${escapeHtml(g.title)}">
-            ${cover}
-            <div class="up-next-card-info">
-              <div class="up-next-card-title">${escapeHtml(g.title)}</div>
-              <div class="up-next-card-type">${mediaTypeLabel(mt)}</div>
-            </div>
-            <button class="up-next-card-start" data-un-start="${g.id}" title="Start now">▶</button>
-          </div>`;
-      }).join('');
-      upNextHtml = `
-        <div class="up-next-section">
-          <div class="up-next-divider">
-            <span class="up-next-divider-line"></span>
-            <span class="up-next-divider-label">⬆ Up Next</span>
-            <span class="up-next-divider-line"></span>
-          </div>
-          <div class="up-next-cards">${upNextCards}</div>
-        </div>`;
-    }
-
-    const cards = inProgress.map(g => {
-      const mt = g.mediaType || 'game';
-      const { text: progText, pct } = getProgressInfo(g);
-      const cover = g.coverUrl
-        ? `<div class="now-card-cover" style="background-image:url('${g.coverUrl}')"></div>`
-        : `<div class="now-card-cover">${mediaTypeIcon(mt)}</div>`;
-
-      // Quick-action buttons per media type
-      let quickBtns = '';
-      if (mt === 'tv') {
-        quickBtns = `<button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="currentEpisode" data-quick-amt="1">+1 ep</button>
-          <button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="currentSeason" data-quick-amt="1">+1 season</button>`;
-      } else if (mt === 'book') {
-        quickBtns = `<button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="currentPage" data-quick-amt="20">+20 pg</button>
-          <button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="currentPage" data-quick-amt="50">+50 pg</button>`;
-      } else if (mt === 'game') {
-        quickBtns = `<button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="hoursPlayed" data-quick-amt="1">+1h</button>
-          <button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="hoursPlayed" data-quick-amt="0.5">+30m</button>`;
-      }
-      // "Done" button for any type
-      quickBtns += `<button class="now-quick-btn" data-quick-done="${g.id}" title="Mark completed">✓ Done</button>`;
-
-      return `
-        <div class="now-card" data-now-open="${g.id}">
-          <div class="now-card-top">
-            ${cover}
-            <div class="now-card-info">
-              <div class="now-card-title">${escapeHtml(g.title)}</div>
-              ${progText ? `<div class="now-card-progress-text">${progText}</div>` : ''}
-            </div>
-          </div>
-          ${pct > 0 ? `<div class="now-card-bar"><div class="now-card-bar-fill" style="width:${pct}%"></div></div>` : ''}
-          <div class="now-card-actions" onclick="event.stopPropagation();">
-            ${quickBtns}
-          </div>
-        </div>
-      `;
-    }).join('');
 
     // Only the Continue row renders here
     el.innerHTML = pickUpHtml;
@@ -14690,7 +14256,34 @@
     return true;
   }
 
+  // Tapping a card moves it into a details panel; render() puts the fresh copy back
+  let openCardId = null;
+  function showDetail() {
+    const sheet = document.getElementById('detailSheet');
+    const body = sheet.querySelector('.detail-body');
+    body.textContent = '';
+    const card = openCardId && document.querySelector(`.card[data-card-id="${CSS.escape(openCardId)}"]`);
+    if (card) { card.classList.add('in-sheet'); body.appendChild(card); }
+    else openCardId = null;
+    sheet.classList.toggle('show', !!card);
+  }
+  function closeDetail() { openCardId = null; render(); }
+  document.addEventListener('click', e => {
+    if (e.target.closest('#detailClose') || e.target.id === 'detailSheet') return closeDetail();
+    const card = e.target.closest('.card[data-card-id]');
+    if (!card || card.classList.contains('in-sheet') || /bulk|merge/.test(card.className)
+      || e.target.closest('button, input, select, textarea, a, label')) return;
+    openCardId = card.dataset.cardId;
+    render();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openCardId) closeDetail(); });
+
   function render() {
+    renderAll();
+    showDetail();
+  }
+
+  function renderAll() {
     purgeAlbums();
     setUndoBase();
     // Milestone detection: check if completions crossed a milestone boundary
@@ -16230,10 +15823,17 @@
   }
 
   // Toggle a single season's watched state, with smart promotion to "Played"
-  function setSeasonState(game, seasonNumber, next) {
+  async function setSeasonState(game, seasonNumber, next) {
     const season = game.seasons?.find(s => s.number === seasonNumber);
     if (!season) return;
     const wasAll = game.seasons.every(s => s.watched);
+    // Finishing the last season completes the show, so ask before changing anything
+    const completes = next === 'watched' && normalizeStatus(game.status) !== 'played'
+      && game.seasons.every(s => s === season || s.watched);
+    if (completes) {
+      if (!await finishExisting(game)) return;
+      season.completedAt = game.completedAt;
+    }
     season.inProgress = next === 'watching';
     if (next === 'watched') {
       season.watched = true;
@@ -16719,7 +16319,13 @@
   // resolution treats these as fresh edits (lesson from v59).
   async function bulkSetStatus(status) {
     if (selectedForBulk.size === 0) return;
-    const now = Date.now();
+    let now = Date.now();
+    if (status === 'played') {
+      const r = await askFinish(selectedForBulk.size + ' selected items', 0);
+      if (!r) return;
+      now = r.completedAt;
+      if (r.rating) state.games.forEach(g => { if (selectedForBulk.has(g.id)) g.rating = r.rating; });
+    }
     let changed = 0;
     state.games.forEach(g => {
       if (!selectedForBulk.has(g.id)) return;
@@ -17856,7 +17462,7 @@ Return ONLY the JSON object, nothing else.`;
       if (status !== 'played') {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = 'Mark finished';
+        btn.textContent = 'Mark completed';
         btn.onclick = async () => {
           if (!await finishExisting(item)) return;
           if (!Array.isArray(g.statusHistory)) g.statusHistory = [];
@@ -17875,46 +17481,81 @@ Return ONLY the JSON object, nothing else.`;
     });
   }
 
+  let findTimer, findRun = 0;
+  const KINDS = [['game','Game'],['movie','Movie'],['tv','TV show'],['book','Book']];
   function updateQuickAdd() {
-    if (!qaForm) return;
-    const mode = qaForm.querySelector('input[name="qaMode"]:checked')?.value || 'played';
-    qaForm.querySelectorAll('.qa-now').forEach(btn => {
-      btn.dataset.status = mode;
-      btn.textContent = mode === 'played' ? btn.dataset.done
-        : mode === 'in-progress' ? btn.dataset.doing : 'Did Not Finish';
-    });
     const title = document.getElementById('titleInput').value.trim();
-    qaForm.classList.toggle('has-title', !!title);
     showDupes(title);
-    document.getElementById('qaHint').textContent = title
-      ? `Tap a button to find “${title}”.`
-      : 'Type a title, then tap where it goes.';
+    clearTimeout(findTimer);
+    const run = ++findRun;
+    const box = document.getElementById('findList');
+    box.textContent = title.length < 2 ? '' : 'Searching…';
+    if (title.length >= 2) findTimer = setTimeout(() => searchAll(title, run), 500);
   }
-  qaForm?.addEventListener('input', updateQuickAdd);
-  qaForm?.addEventListener('change', updateQuickAdd);
-  updateQuickAdd();
+
+  async function searchAll(title, run) {
+    const found = await Promise.allSettled(KINDS.map(([k]) => Promise.resolve(fetchCandidates(title, k))));
+    if (run !== findRun) return;
+    const box = document.getElementById('findList');
+    box.textContent = '';
+    KINDS.forEach(([k, name], i) => (found[i].value || []).slice(0, 2).forEach(c => box.appendChild(findRow(c, k, name))));
+    const manual = document.createElement('div');
+    manual.className = 'find-manual';
+    manual.append(`Not listed? Add “${title}” as typed:`);
+    KINDS.forEach(([k, name]) => manual.appendChild(findButton(name, () => chooseStatus(manual, 'manual', k))));
+    box.appendChild(manual);
+  }
+
+  function findButton(text, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.onclick = onClick;
+    return b;
+  }
+
+  function findRow(c, kind, name) {
+    const row = document.createElement('div');
+    row.className = 'find-row';
+    row.dataset.kind = kind;
+    const img = document.createElement(c.coverUrl ? 'img' : 'span');
+    if (c.coverUrl) { img.src = c.coverUrl; img.alt = ''; }
+    img.className = 'find-cover';
+    const label = document.createElement('div');
+    label.className = 'find-label';
+    label.textContent = c.title;
+    const meta = document.createElement('small');
+    meta.textContent = [name, c.year].filter(Boolean).join(' · ');
+    label.appendChild(meta);
+    row.append(img, label, findButton('+ Backlog', () => quickAdd(c, kind, 'backlog')),
+      findButton('More', () => chooseStatus(row, c, kind)));
+    return row;
+  }
+
+  function chooseStatus(host, preset, kind) {
+    document.querySelector('.find-status')?.remove();
+    const bar = document.createElement('div');
+    bar.className = 'find-status';
+    [['backlog','Backlog'],['in-progress','In Progress'],['played','Completed'],['dnf','Did Not Finish']]
+      .forEach(([v, label]) => bar.appendChild(findButton(label, () => quickAdd(preset, kind, v))));
+    host.appendChild(bar);
+  }
 
   let qaBusy = false;
-  qaForm?.addEventListener('submit', async e => {
-    e.preventDefault();
-    const titleEl = document.getElementById('titleInput');
-    const { type, status } = e.submitter?.dataset || {};
-    if (qaBusy || !type || !titleEl?.value.trim()) return;
-    lastUsedMediaType = type;
+  async function quickAdd(preset, kind, status) {
+    const input = document.getElementById('titleInput');
+    if (qaBusy || !input.value.trim()) return;
     qaBusy = true;
-    const buttons = qaForm.querySelectorAll('button[type="submit"]');
-    buttons.forEach(b => b.disabled = true);
     try {
-      await addTitle(type, status);
+      await addTitle(kind, status, preset);
     } finally {
       qaBusy = false;
-      buttons.forEach(b => b.disabled = false);
-      titleEl.disabled = false;
-      // A cancelled picker keeps the title; a finished add resets the switch.
-      if (!titleEl.value) qaForm.querySelector('input[name="qaMode"][value="played"]').checked = true;
-      updateQuickAdd();
+      input.disabled = false;
+      if (!input.value) updateQuickAdd();
     }
-  });
+  }
+  qaForm?.addEventListener('submit', e => e.preventDefault());
+  document.getElementById('titleInput')?.addEventListener('input', updateQuickAdd);
 
   // Core add-a-title flow — extracted so split buttons and Enter-key both share it
   // Fetch candidate matches for the picker UI from the appropriate source.
@@ -18337,7 +17978,7 @@ Return ONLY the JSON object, nothing else.`;
   // Reset when the page reloads. The persistent default lives in state.defaultWatchSource.
   let sessionWatchSource = null;
 
-  async function addTitle(mediaType, status) {
+  async function addTitle(mediaType, status, preset) {
     const titleInput = document.getElementById('titleInput');
     const title = titleInput?.value?.trim();
     if (!title) return;
@@ -18349,7 +17990,9 @@ Return ONLY the JSON object, nothing else.`;
     // If the source can't return a list (none/claude), skip straight to add.
     let chosenCandidate = null;
     let userManual = false;
-    const candidates = await fetchCandidates(title, mediaType);
+    if (preset === 'manual') userManual = true;
+    else if (preset) chosenCandidate = preset;
+    const candidates = preset ? null : await fetchCandidates(title, mediaType);
     if (candidates !== null) {
       // Source supports candidate listing — show picker
       const choice = await showPicker(title, mediaType, candidates);
@@ -25691,6 +25334,8 @@ CRITICAL OUTPUT RULES:
   let toastTimer;
   function showToast(msg) {
     const t = document.getElementById('toast');
+    // The Undo bar already reports the change
+    if (document.getElementById('undoBar')?.classList.contains('show') && /^(Moved|Completed|Removed|Updated)/.test(msg)) return;
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
@@ -26972,7 +26617,7 @@ Don't be sycophantic. Don't pad responses with filler. Be useful, then be cute.`
         <div class="dnf-empty">
           <div style="font-size:36px;margin-bottom:8px;">💀</div>
           <div style="font-size:14px;color:var(--text-muted);">Nothing dropped yet.</div>
-          <div style="font-size:12px;color:var(--text-faint);margin-top:4px;">Tap <strong>💀 DNF</strong> on any backlog or in-progress card to send it here.</div>
+          <div style="font-size:12px;color:var(--text-faint);margin-top:4px;">Tap <strong>💀 Did Not Finish</strong> on any backlog or in-progress card to send it here.</div>
         </div>`;
     } else {
       list.innerHTML = dnfItems.map(g => {
@@ -27114,153 +26759,6 @@ Don't be sycophantic. Don't pad responses with filler. Be useful, then be cute.`
     const game = (state.games||[]).find(g => g.id === btn.dataset.quickDone);
     if (game) markGameComplete(game);
   }, true);
-
-  // ================================================================
-  // QUICK MODE FAB
-  // ================================================================
-  function openSheet(id) { document.getElementById(id)?.classList.add('show'); }
-  function closeSheet(id) { document.getElementById(id)?.classList.remove('show'); }
-  function closeAllSheets() {
-    ['quickSheetBackdrop','quickAddBackdrop','quickCompleteBackdrop','quickLogBackdrop'].forEach(closeSheet);
-  }
-  document.getElementById('quickFab')?.addEventListener('click', () => openSheet('quickSheetBackdrop'));
-  document.getElementById('quickSheetBackdrop')?.addEventListener('click', e => { if (e.target===e.currentTarget) closeAllSheets(); });
-  ['quickAddBackdrop','quickCompleteBackdrop','quickLogBackdrop'].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', e => { if (e.target===e.currentTarget) closeSheet(id); });
-  });
-
-  document.getElementById('qaQuickAdd')?.addEventListener('click', () => {
-    closeSheet('quickSheetBackdrop');
-    setTimeout(() => { openSheet('quickAddBackdrop'); setTimeout(() => document.getElementById('quickAddInput')?.focus(), 200); }, 120);
-  });
-  document.getElementById('qaQuickComplete')?.addEventListener('click', () => {
-    closeSheet('quickSheetBackdrop');
-    renderQuickCompleteList();
-    setTimeout(() => openSheet('quickCompleteBackdrop'), 120);
-  });
-  document.getElementById('qaLogProgress')?.addEventListener('click', () => {
-    closeSheet('quickSheetBackdrop');
-    renderQuickLogList();
-    setTimeout(() => openSheet('quickLogBackdrop'), 120);
-  });
-
-  // Quick Add
-  let _qaSelected = null, _qaStatus = 'backlog', _qaDebounce = null;
-  document.querySelectorAll('.quick-status-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.quick-status-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active'); _qaStatus = btn.dataset.qs;
-    });
-  });
-  document.getElementById('quickAddInput')?.addEventListener('input', e => {
-    clearTimeout(_qaDebounce);
-    const q = e.target.value.trim();
-    if (!q) { document.getElementById('quickAddResults').innerHTML = ''; return; }
-    _qaDebounce = setTimeout(() => doQuickAddSearch(q), 380);
-  });
-  async function doQuickAddSearch(query) {
-    const results = document.getElementById('quickAddResults');
-    results.innerHTML = '<div style="padding:8px;color:var(--text-faint);font-size:12px;">Searching…</div>';
-    let items = [];
-    try { items = await fetchSearchResults(query, 'game', state); } catch(e) {}
-    if (!items.length) { results.innerHTML = `<div class="qar-item" data-qar-manual="1"><div class="qar-cover">➕</div><div><div class="qar-title">${escapeHtml(query)}</div><div class="qar-meta">Add manually</div></div></div>`; }
-    else {
-      results.innerHTML = items.slice(0,8).map((item,i) => {
-        const icon = item.mediaType==='movie'?'🎬':item.mediaType==='tv'?'📺':'🎮';
-        return `<div class="qar-item" data-qar="${i}"><div class="qar-cover" ${item.coverUrl?`style="background-image:url('${item.coverUrl}')"`:''}>${item.coverUrl?'':icon}</div><div><div class="qar-title">${escapeHtml(item.title||'')}</div><div class="qar-meta">${escapeHtml(item.year||item.platform||item.mediaType||'')}</div></div></div>`;
-      }).join('');
-    }
-    const all = items.slice(0,8);
-    results.querySelectorAll('[data-qar]').forEach((el,i) => {
-      el.addEventListener('click', () => {
-        results.querySelectorAll('.qar-item').forEach(x => x.classList.remove('selected'));
-        el.classList.add('selected'); _qaSelected = all[i];
-        document.getElementById('quickAddInput').value = all[i]?.title||'';
-      });
-    });
-    results.querySelectorAll('[data-qar-manual]').forEach(el => {
-      el.addEventListener('click', () => { el.classList.add('selected'); _qaSelected = null; });
-    });
-  }
-  document.getElementById('quickAddConfirmBtn')?.addEventListener('click', async () => {
-    const title = (_qaSelected?.title || document.getElementById('quickAddInput')?.value||'').trim();
-    if (!title) return;
-    const newGame = {
-      id: 'g_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
-      title, status: _qaStatus,
-      mediaType: _qaSelected?.mediaType || 'game',
-      coverUrl: _qaSelected?.coverUrl || '',
-      rating: null, addedAt: Date.now(), updatedAt: Date.now(),
-    };
-    if (!Array.isArray(state.games)) state.games = [];
-    state.games.unshift(newGame);
-    await saveState(); render(); closeAllSheets();
-    showToast(`Added: ${title}`);
-    if (_qaStatus === 'played') { setTimeout(() => openRateNowModal(newGame), 300); }
-    _qaSelected = null; document.getElementById('quickAddInput').value = '';
-    document.querySelectorAll('.quick-status-btn').forEach(b => { b.classList.toggle('active', b.dataset.qs==='backlog'); });
-    _qaStatus = 'backlog';
-  });
-
-  // Quick Complete
-  function renderQuickCompleteList() {
-    const list = document.getElementById('quickCompleteList');
-    const inProgress = (state.games||[]).filter(g => normalizeStatus(g.status)==='in-progress');
-    if (!inProgress.length) { list.innerHTML = '<div class="qc-desc">Nothing in progress right now.</div>'; return; }
-    list.innerHTML = inProgress.map(g => {
-      const icon = g.mediaType==='movie'?'🎬':g.mediaType==='tv'?'📺':'🎮';
-      return `<div class="qc-item" data-qc-id="${g.id}">
-        <div class="qc-cover" ${g.coverUrl?`style="background-image:url('${g.coverUrl}')"`:''}>${g.coverUrl?'':icon}</div>
-        <div class="qc-info"><div class="qc-title">${escapeHtml(g.title)}</div><div class="qc-status">In Progress</div></div>
-        <span style="color:var(--copper);font-size:20px;padding-right:4px;">✓</span>
-      </div>`;
-    }).join('');
-    list.querySelectorAll('.qc-item').forEach(el => {
-      el.addEventListener('click', () => {
-        const game = (state.games||[]).find(g => g.id===el.dataset.qcId);
-        if (!game) return;
-        closeAllSheets();
-        setTimeout(() => markGameComplete(game), 150);
-      });
-    });
-  }
-
-  // Quick Log
-  function renderQuickLogList() {
-    const list = document.getElementById('quickLogList');
-    const inProgress = (state.games||[]).filter(g => normalizeStatus(g.status)==='in-progress');
-    if (!inProgress.length) { list.innerHTML = '<div class="qc-desc">Nothing in progress right now.</div>'; return; }
-    list.innerHTML = inProgress.map(g => `
-      <div class="ql-item">
-        <div class="ql-info"><div class="ql-title">${escapeHtml(g.title)}</div></div>
-        <div class="ql-btns">
-          ${g.mediaType==='tv' ? `<button class="ql-btn" data-ql-ep="${g.id}">+1 ep</button>` : ''}
-          <button class="ql-btn" data-ql-hr="${g.id}">+1h</button>
-          <button class="ql-btn" data-ql-30="${g.id}">+30m</button>
-        </div>
-      </div>`).join('');
-    list.querySelectorAll('[data-ql-ep]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const g=(state.games||[]).find(x=>x.id===btn.dataset.qlEp);
-        if(!g) return; g.currentEpisode=(g.currentEpisode||0)+1; g.updatedAt=Date.now();
-        await saveState(); renderNowDashboard(); showToast(`+1 ep — ${g.title}`);
-      });
-    });
-    list.querySelectorAll('[data-ql-hr]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const g=(state.games||[]).find(x=>x.id===btn.dataset.qlHr);
-        if(!g) return; g.hoursPlayed=(g.hoursPlayed||0)+1; g.updatedAt=Date.now();
-        await saveState(); renderNowDashboard(); showToast(`+1h — ${g.title}`);
-      });
-    });
-    list.querySelectorAll('[data-ql-30]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const g=(state.games||[]).find(x=>x.id===btn.dataset.ql30);
-        if(!g) return; g.hoursPlayed=Math.round(((g.hoursPlayed||0)+0.5)*10)/10; g.updatedAt=Date.now();
-        await saveState(); renderNowDashboard(); showToast(`+30m — ${g.title}`);
-      });
-    });
-  }
 
   // ============================================================
   // DETAILED ADD — pre-fill all card fields before saving
