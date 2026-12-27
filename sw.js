@@ -1,23 +1,16 @@
 // Dami Media Book — Service Worker
 // Caches the app shell so it works offline after first visit.
-// Bump APP_VERSION on every release to force installed PWAs to update.
+// Bump the version in version.js on every release.
 
-const APP_VERSION = 'v118.9';
+importScripts('./version.js');
+const APP_VERSION = self.APP_VERSION;
 
 const CACHE_NAME = `dami-media-book-${APP_VERSION}`;
 
 const APP_SHELL = [
-  './',
-  './index.html',
-  `./styles.css?v=${APP_VERSION.slice(1)}`,
-  `./cards.js?v=${APP_VERSION.slice(1)}`,
-  `./detailed-add.js?v=${APP_VERSION.slice(1)}`,
-  `./admin.js?v=${APP_VERSION.slice(1)}`,
-  `./backup.js?v=${APP_VERSION.slice(1)}`,
-  './app.js',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './', './index.html', './version.js', './app.js', './styles.css', './cards.js',
+  './detailed-add.js', './admin.js', './backup.js', './manifest.json',
+  './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 // On install: pre-cache the app shell, then immediately activate.
@@ -27,7 +20,7 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -63,30 +56,22 @@ self.addEventListener('fetch', (event) => {
   // Skip API calls — always go to network for fresh data
   if (url.hostname === 'api.anthropic.com') return;
   if (url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/.netlify/functions/')) return;
 
-  // Network-first for HTML documents (navigation requests, index.html, root).
-  // This guarantees that PWA users always see the latest UI on next refresh
-  // — no more being stuck on a cached version of index.html for ages.
-  const isHtmlRequest =
-    request.mode === 'navigate' ||
-    url.pathname === '/' ||
-    url.pathname === '/index.html' ||
-    url.pathname.endsWith('/index.html');
+  // Network-first for pages, scripts and styles, so files from different
+  // releases are never mixed. The cached copy is the offline fallback.
+  const isAppFile = request.mode === 'navigate' || url.pathname === '/' ||
+    (url.origin === self.location.origin && /\.(html|js|css|json)$/.test(url.pathname));
 
-  if (isHtmlRequest) {
+  if (isAppFile) {
     event.respondWith(
-      fetch(request).then((response) => {
-        // Cache the fresh HTML for offline fallback
+      fetch(request, { cache: 'no-cache' }).then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
         }
         return response;
-      }).catch(() => {
-        // Offline: serve the cached copy
-        return caches.match(request).then(cached => cached || caches.match('./index.html'));
-      })
+      }).catch(() => caches.match(request).then((cached) =>
+        cached || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
     );
     return;
   }
