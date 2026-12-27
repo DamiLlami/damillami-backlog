@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="app.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=118.8">
+<link rel="stylesheet" href="styles.css?v=118.9">
 </head>
 <body>
 
@@ -694,8 +694,8 @@
       <option value="backlog">📋 Backlog</option>
       <option value="in-progress">▶ In Progress</option>
       <option value="played">✓ Completed</option>
+      <option value="dnf">💀 Did Not Finish</option>
       <option value="on-hold">⏸ On Hold</option>
-      <option value="dropped">✗ Dropped</option>
       <option value="waiting">⏳ Waiting for Continuation</option>
     </select>
 
@@ -1629,14 +1629,14 @@
   </div>
 </div>
 
-<script src="cards.js?v=118.8"></script>
-<script src="detailed-add.js?v=118.8"></script>
-<script src="admin.js?v=118.8"></script>
-<script src="backup.js?v=118.8"></script>
+<script src="cards.js?v=118.9"></script>
+<script src="detailed-add.js?v=118.9"></script>
+<script src="admin.js?v=118.9"></script>
+<script src="backup.js?v=118.9"></script>
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v118.8';
+  const APP_VERSION = 'v118.9';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -13043,7 +13043,11 @@ CRITICAL OUTPUT RULES:
 
     document.getElementById('editTitle').value = game.title;
     document.getElementById('editMediaType').value = mediaType;
-    document.getElementById('editStatusSelect').value = game.status || 'backlog';
+    const statusSelect = document.getElementById('editStatusSelect');
+    // Legacy values stay selectable only on items that already have them
+    statusSelect.querySelectorAll('option[value="on-hold"], option[value="waiting"]')
+      .forEach(o => { o.hidden = o.value !== game.status; });
+    statusSelect.value = ['on-hold', 'waiting'].includes(game.status) ? game.status : normalizeStatus(game.status);
     document.getElementById('editSeries').value = game.series || '';
 
     // Reset to the "Edit Fields" tab on every modal open and clear refetch state
@@ -13089,16 +13093,7 @@ CRITICAL OUTPUT RULES:
     checkboxes.forEach(cb => { cb.checked = gamePlatforms.includes(cb.value); });
 
     // Completion date (only for played items, and not for TV shows — per-season dates handle TV)
-    const completionRow = document.getElementById('editCompletionRow');
-    if (game.status === 'played' && mediaType !== 'tv') {
-      completionRow.style.display = 'block';
-      const dateInput = document.getElementById('editCompletionDate');
-      dateInput.value = game.completedAt
-        ? new Date(game.completedAt).toISOString().slice(0, 10)
-        : '';
-    } else {
-      completionRow.style.display = 'none';
-    }
+    showEditCompletion(game.completedAt);
 
     updateRatingDisplay();
     // Load tags into the editor
@@ -13122,6 +13117,19 @@ CRITICAL OUTPUT RULES:
     }
     document.getElementById('modalBackdrop').classList.add('show');
   }
+
+  // Date completed follows the status picker, defaulting to today like the add window
+  function showEditCompletion(completedAt) {
+    const done = normalizeStatus(document.getElementById('editStatusSelect').value) === 'played';
+    const input = document.getElementById('editCompletionDate');
+    const day = t => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    document.getElementById('editCompletionRow').style.display = done ? 'block' : 'none';
+    input.max = day(Date.now());
+    input.value = done ? day(completedAt || Date.now()) : '';
+  }
+  document.getElementById('editStatusSelect').addEventListener('change', () => {
+    showEditCompletion(state.games.find(g => g.id === editingId)?.completedAt);
+  });
 
   // Show/hide the progress fields in the edit modal based on status + media type.
   function updateProgressFieldsVisibility(game) {
@@ -13377,11 +13385,12 @@ CRITICAL OUTPUT RULES:
     game.title = document.getElementById('editTitle').value.trim() || game.title;
     game.mediaType = document.getElementById('editMediaType').value;
     const newStatus = document.getElementById('editStatusSelect').value;
-    if (newStatus && newStatus !== game.status) {
+    if (newStatus && normalizeStatus(newStatus) !== normalizeStatus(game.status)) {
       if (!Array.isArray(game.statusHistory)) game.statusHistory = [];
       game.statusHistory.push({ from: game.status || 'backlog', to: newStatus, at: Date.now() });
       game.status = newStatus;
-      if (normalizeStatus(newStatus) === 'played' && !game.completedAt) game.completedAt = Date.now();
+      if (normalizeStatus(newStatus) !== 'played') delete game.completedAt;
+      if (normalizeStatus(newStatus) === 'dnf') game.dnfAt = Date.now();
       if (normalizeStatus(newStatus) === 'in-progress' && !game.startedAt) game.startedAt = Date.now();
     }
     game.genre = document.getElementById('editGenre').value;
@@ -13483,7 +13492,7 @@ CRITICAL OUTPUT RULES:
     if (!game.summary) delete game.summary;
 
     // Completion date (played only — skip for TV since per-season dates handle it)
-    if (game.status === 'played' && game.mediaType !== 'tv') {
+    if (normalizeStatus(game.status) === 'played') {
       const dateVal = document.getElementById('editCompletionDate').value;
       if (dateVal) {
         const [y, m, d] = dateVal.split('-').map(n => parseInt(n));
