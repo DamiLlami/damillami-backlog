@@ -10088,3 +10088,7 @@
 .cz-colors { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
 .cz button { min-height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); cursor: pointer; }
 #czWarn:empty { display: none; }
+.cz-presets { margin: 12px 0; }
+.cz-presets input { flex: 1; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
+.cz-preset { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.cz-preset span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
