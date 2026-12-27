@@ -611,7 +611,6 @@
         { key: 'movie', label: '🎬 Movies', count: mtCounts.movie || 0 },
         { key: 'tv',    label: '📺 TV',     count: mtCounts.tv || 0 },
         { key: 'book',  label: '📚 Books',  count: mtCounts.book || 0 },
-        { key: 'album', label: '💿 Albums', count: mtCounts.album || 0 },
       ].filter(r => r.count > 0);
 
       const mtHtml = mtRows.length
