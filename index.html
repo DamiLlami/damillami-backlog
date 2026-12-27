@@ -29,9 +29,10 @@
 <meta name="apple-mobile-web-app-title" content="Dami Media Book">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="version.js"></script>
 <script src="app.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=118.9">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
@@ -141,7 +142,6 @@
       <button type="button" class="detailed-type-btn" data-da-type="movie">🎬 Movie</button>
       <button type="button" class="detailed-type-btn" data-da-type="tv">📺 TV Show</button>
       <button type="button" class="detailed-type-btn" data-da-type="book">📚 Book</button>
-      <button type="button" class="detailed-type-btn" data-da-type="album">💿 Album</button>
     </div>
 
     <!-- Title + optional metadata fetch -->
@@ -495,7 +495,6 @@
           <button class="chip type-chip" data-type="movie">🎬 Movies</button>
           <button class="chip type-chip" data-type="tv">📺 TV</button>
           <button class="chip type-chip" data-type="book">📚 Books</button>
-          <button class="chip type-chip" data-type="album">💿 Albums</button>
         </div>
       </div>
       <!-- All Genres pill + expandable genre chips -->
@@ -719,19 +718,6 @@
     </div>
 
     <!-- Album-only: artist + album type -->
-    <div class="media-only" data-types="album">
-      <label>Artist</label>
-      <input type="text" id="editArtist" placeholder="e.g., Fleetwood Mac" autocomplete="off">
-      <label>Album Type</label>
-      <select id="editAlbumType">
-        <option value="album">Full Album</option>
-        <option value="ep">EP</option>
-        <option value="single">Single</option>
-        <option value="compilation">Compilation</option>
-        <option value="soundtrack">Soundtrack</option>
-        <option value="live">Live</option>
-      </select>
-    </div>
 
     <!-- Game-only: platforms -->
     <div class="media-only" data-types="game">
@@ -906,7 +892,6 @@
           <li>🎮 <strong>Games (IGDB):</strong> <code>igdb.com/games/&lt;slug&gt;</code></li>
           <li>🎮 <strong>Games (RAWG):</strong> <code>rawg.io/games/&lt;slug&gt;</code></li>
           <li>📚 <strong>Books:</strong> <code>openlibrary.org/works/OLxxxxW</code></li>
-          <li>💿 <strong>Albums:</strong> <code>musicbrainz.org/release-group/&lt;uuid&gt;</code></li>
         </ul>
       </div>
     </div><!-- /#refetchPanel -->
@@ -1109,21 +1094,6 @@
           <div class="source-help" data-for="claude">Uses the Claude API key below.</div>
         </div>
 
-        <div class="src-block">
-          <div class="src-block-label">💿 Albums</div>
-          <select id="musicSourceSelect" class="setting-select">
-            <option value="none">Manual entry</option>
-            <option value="musicbrainz">MusicBrainz — free, track listings</option>
-            <option value="itunes">iTunes / Apple Music — great art</option>
-            <option value="claude">Claude API</option>
-          </select>
-          <button class="src-guide-btn" data-setup="music">Setup ›</button>
-        </div>
-        <div class="src-guide-panel" id="setupNotesMusic" style="display:none;">
-          <div class="source-help" data-for="musicbrainz"><strong>MusicBrainz</strong> — no signup needed. Rate-limited to 1 req/sec.</div>
-          <div class="source-help" data-for="itunes"><strong>iTunes</strong> — no signup needed. Great cover art.</div>
-          <div class="source-help" data-for="claude">Uses the Claude API key below.</div>
-        </div>
 
         <div class="src-api-key-block">
           <div class="src-block-label">🤖 Claude API Key</div>
@@ -1390,7 +1360,6 @@
       <button class="chip gallery-chip" data-gfilter="movie">🎬</button>
       <button class="chip gallery-chip" data-gfilter="tv">📺</button>
       <button class="chip gallery-chip" data-gfilter="book">📚</button>
-      <button class="chip gallery-chip" data-gfilter="album">💿</button>
     </div>
     <div class="gallery-toolbar">
       <label class="gallery-tool-toggle"><input type="checkbox" id="galleryCompletedOnly"> Completed only</label>
@@ -1468,7 +1437,6 @@
         <button class="chip battle-type-chip" data-btype="movie">🎬</button>
         <button class="chip battle-type-chip" data-btype="tv">📺</button>
         <button class="chip battle-type-chip" data-btype="book">📚</button>
-        <button class="chip battle-type-chip" data-btype="album">💿</button>
       </div>
     </div>
     <div class="battle-arena" id="battleArena"></div>
@@ -1629,14 +1597,14 @@
   </div>
 </div>
 
-<script src="cards.js?v=118.9"></script>
-<script src="detailed-add.js?v=118.9"></script>
-<script src="admin.js?v=118.9"></script>
-<script src="backup.js?v=118.9"></script>
+<script src="cards.js"></script>
+<script src="detailed-add.js"></script>
+<script src="admin.js"></script>
+<script src="backup.js"></script>
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v118.9';
+  const APP_VERSION = self.APP_VERSION;
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -3397,33 +3365,6 @@
     { title: 'Cocoon', genre: 'Puzzle', year: 2023, platforms: ['PC', 'Xbox', 'PS5', 'Switch'] }
   ];
 
-  function seedSuggestions() {
-    const existing = new Set(state.games.map(g => g.title.toLowerCase()));
-    let added = 0;
-    SEEDS.forEach(s => {
-      if (!existing.has(s.title.toLowerCase())) {
-        state.games.push({
-          id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          title: s.title,
-          genre: s.genre,
-          year: s.year,
-          platforms: s.platforms,
-          status: 'backlog',
-          rating: 0,
-          notes: '',
-          addedAt: Date.now()
-        });
-        added++;
-      }
-    });
-    if (added > 0) {
-      saveState();
-      render();
-      showToast(`Added ${added} suggestion${added === 1 ? '' : 's'} to your backlog`);
-    } else {
-      showToast('All suggestions already in your ledger');
-    }
-  }
 
   // --- Render ---
   // Tracks which groups are collapsed and which are showing all items
@@ -3530,10 +3471,6 @@
     showToast('💭 Thought saved');
   }
 
-  function getSmartPickUp(inProgress) {
-    if (inProgress.length === 0) return null;
-    return inProgress.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-  }
 
   // Compute "almost there" badge nudges asynchronously — avoids blocking render
   let _almostComputeTimer = null;
@@ -4748,12 +4685,6 @@
   }
 
   // Find an existing series card matching a given series name + media type
-  function findSeriesCard(seriesName, mediaType) {
-    if (!seriesName) return null;
-    return state.games.find(g =>
-      g && g.mediaType === mediaType && g.series === seriesName && isSeriesCard(g)
-    );
-  }
 
   // Recompute the parent card's aggregate fields from its entries.
   // Status rules:
@@ -5465,21 +5396,8 @@
     if (['backlog','on-hold','waiting','want','queued','plan to'].includes(lower)) return 'backlog';
     return 'backlog';
   }
-  function isExtendedStatus(s) { return false; } // on-hold and waiting removed
 
   // Record status changes for history tracking
-  function setItemStatus(game, newStatus) {
-    const oldStatus = game.status || 'backlog';
-    if (oldStatus === newStatus) return;
-    game.status = newStatus;
-    game.updatedAt = Date.now();
-    // Record in status history
-    if (!Array.isArray(game.statusHistory)) game.statusHistory = [];
-    game.statusHistory.push({ from: oldStatus, to: newStatus, at: Date.now() });
-    // Set timestamps
-    if (normalizeStatus(newStatus) === 'played' && !game.completedAt) game.completedAt = Date.now();
-    if (normalizeStatus(newStatus) === 'in-progress' && !game.startedAt) game.startedAt = Date.now();
-  }
   // Icon per media type — used everywhere a media type is shown
   function mediaTypeIcon(t) {
     return ({ game: '🎮', movie: '🎬', tv: '📺', book: '📚', album: '💿' })[t] || '🎮';
@@ -5520,13 +5438,6 @@
         switch (source) {
           case 'openlibrary': result = await lookupOpenLibrary(title); break;
           case 'claude':      result = await lookupClaude(title, 'book'); break;
-          default: return Object.assign({}, empty, { syncStatus: 'no-source' });
-        }
-      } else if (mediaType === 'album') {
-        // Albums: MusicBrainz or Claude
-        switch (source) {
-          case 'musicbrainz': result = await lookupMusicBrainz(title); break;
-          case 'claude':      result = await lookupClaude(title, 'album'); break;
           default: return Object.assign({}, empty, { syncStatus: 'no-source' });
         }
       } else {
@@ -5978,38 +5889,6 @@ Return ONLY the JSON object, nothing else.`;
   }
 
   // ---- MusicBrainz (albums) ----
-  async function lookupMusicBrainz(title) {
-    try {
-      const resp = await fetch(`/api/musicbrainz?title=${encodeURIComponent(title)}`);
-      const data = await resp.json();
-      if (!resp.ok || !Array.isArray(data.results) || data.results.length === 0) {
-        return { genre: 'Other', year: null, sourceLabel: 'MusicBrainz', syncStatus: 'failed' };
-      }
-      const best = data.results[0];
-      // Build the tracks array (heart=false for all initially)
-      let tracks;
-      if (Array.isArray(data.tracks) && data.tracks.length) {
-        tracks = data.tracks.map(t => ({
-          number: t.number,
-          title: t.title,
-          durationMs: t.durationMs,
-          hearted: false,
-        }));
-      }
-      return {
-        genre: 'Other', // MB genre data is sparse; let user set it
-        year: best.year,
-        artist: best.artist || null,
-        albumType: best.albumType || 'album',
-        trackCount: best.trackCount || (tracks ? tracks.length : null),
-        tracks: tracks,
-        coverUrl: best.coverUrl,
-        sourceLabel: 'MusicBrainz',
-      };
-    } catch (e) {
-      return { genre: 'Other', year: null, sourceLabel: 'MusicBrainz', syncStatus: 'error', errorMessage: e.message };
-    }
-  }
 
   // Heuristic series detection from title patterns.
   // Returns a series name if the title looks like part of a franchise, or null.
@@ -6229,10 +6108,6 @@ Return ONLY the JSON object, nothing else.`;
         path = `/api/openlibrary?title=${encodeURIComponent(title)}`;
       } else if (sourceOverride === 'googlebooks') {
         path = `/api/googlebooks?title=${encodeURIComponent(title)}&multi=1`;
-      } else if (sourceOverride === 'musicbrainz') {
-        path = `/api/musicbrainz?title=${encodeURIComponent(title)}`;
-      } else if (sourceOverride === 'itunes') {
-        path = `/api/itunes?title=${encodeURIComponent(title)}&multi=1`;
       } else if (sourceOverride === 'rawg') {
         path = `/api/rawg?title=${encodeURIComponent(title)}&multi=1`;
       } else if (sourceOverride === 'igdb') {
@@ -6297,24 +6172,6 @@ Return ONLY the JSON object, nothing else.`;
           _source: 'googlebooks',
           _id: r.googleBooksId,
         }));
-      } else if (sourceOverride === 'musicbrainz') {
-        candidates = candidates.map(r => ({
-          title: r.title,
-          year: r.year,
-          coverUrl: r.coverUrl,
-          subtitle: r.artist ? `by ${r.artist}` : '',
-          _source: 'musicbrainz',
-          _id: r.mbid,
-        }));
-      } else if (sourceOverride === 'itunes') {
-        candidates = candidates.map(r => ({
-          title: r.title,
-          year: r.year,
-          coverUrl: r.coverUrl,
-          subtitle: r.artist ? `by ${r.artist}` : '',
-          _source: 'itunes',
-          _id: r.itunesId,
-        }));
       } else if (sourceOverride === 'rawg') {
         candidates = candidates.map(r => ({
           title: r.title,
@@ -6350,7 +6207,6 @@ Return ONLY the JSON object, nothing else.`;
     movie: ['omdb', 'tmdb'],  // two real general sources now → multi-source compare works
     tv:    ['omdb', 'tmdb'],
     book:  ['openlibrary', 'googlebooks'],
-    album: ['musicbrainz', 'itunes'],
   };
 
   // Score a candidate for "best match" against the searched title. Higher = better.
@@ -6442,8 +6298,6 @@ Return ONLY the JSON object, nothing else.`;
       initialSource = sessionWatchSource || watchDefault;
     } else if (mediaType === 'book') {
       initialSource = 'openlibrary';
-    } else if (mediaType === 'album') {
-      initialSource = 'musicbrainz';
     } else if (source === 'rawg') {
       initialSource = 'rawg';
     } else {
@@ -6844,7 +6698,6 @@ Return ONLY the JSON object, nothing else.`;
       igdb: ['game'],
       rawg: ['game'],
       openlibrary: ['book'],
-      musicbrainz: ['album'],
     })[source] || [];
   }
 
@@ -7141,49 +6994,6 @@ Return ONLY the JSON object, nothing else.`;
           coverUrl: data.coverUrl || null,
           series: detectSeriesFromTitle(data.title || candidate.title || ''),
           sourceLabel: 'Google Books',
-          syncStatus: 'success',
-        };
-      }
-      if (candidate._source === 'musicbrainz') {
-        const resp = await fetch(`/api/musicbrainz?mbid=${encodeURIComponent(candidate._id)}`);
-        const data = await resp.json();
-        if (!resp.ok || !Array.isArray(data.results) || !data.results.length) {
-          return { genre: 'Other', year: null, sourceLabel: 'MusicBrainz', syncStatus: 'failed' };
-        }
-        const best = data.results[0];
-        let tracks;
-        if (Array.isArray(data.tracks) && data.tracks.length) {
-          tracks = data.tracks.map(t => ({ ...t, hearted: false }));
-        }
-        return {
-          genre: 'Other',
-          year: best.year,
-          artist: best.artist || null,
-          albumType: best.albumType || 'album',
-          trackCount: best.trackCount || (tracks ? tracks.length : null),
-          tracks,
-          coverUrl: best.coverUrl,
-          sourceLabel: 'MusicBrainz',
-          syncStatus: 'success',
-        };
-      }
-      if (candidate._source === 'itunes') {
-        const resp = await fetch(`/api/itunes?itunesId=${encodeURIComponent(candidate._id)}`);
-        const data = await resp.json();
-        if (!resp.ok || data.error) {
-          return { genre: 'Other', year: null, sourceLabel: 'iTunes', syncStatus: 'failed' };
-        }
-        const validGenres = GENRES_BY_TYPE.album;
-        let genre = 'Other';
-        if (data.genre && validGenres.includes(data.genre)) genre = data.genre;
-        return {
-          genre,
-          year: data.year || null,
-          artist: data.artist || null,
-          albumType: 'album',
-          trackCount: data.trackCount || null,
-          coverUrl: data.coverUrl || null,
-          sourceLabel: 'iTunes',
           syncStatus: 'success',
         };
       }
@@ -9932,7 +9742,6 @@ CRITICAL OUTPUT RULES:
       ['movie', '🎬', ['Cinephile (20)', 'Movie Marathon (50)', 'Hollywood Legend (100)'], [20, 50, 100]],
       ['tv', '📺', ['Binge Master (15)', 'Series Addict (40)', 'TV Overlord (80)'], [15, 40, 80]],
       ['book', '📖', ['Bookworm (15)', 'Library Card VIP (40)', 'Literary Titan (80)'], [15, 40, 80]],
-      ['album', '🎵', ['Audiophile (15)', 'Vinyl Collector (40)', 'Sound Sovereign (80)'], [15, 40, 80]],
     ];
     mediaAch.forEach(([type, icon, names, thresholds]) => {
       thresholds.forEach((n, i) => {
@@ -9999,11 +9808,6 @@ CRITICAL OUTPUT RULES:
       ['📎', 'That\'s What She Said', 'Have The Office in your library.', 'the office'],
       ['🔦', 'The Upside Down', 'Have Stranger Things.', 'stranger things'],
       ['👑', 'Waste Management', 'Have The Sopranos.', 'sopranos'],
-      ['🎵', 'DAMN.', 'Have a Kendrick Lamar album.', 'kendrick lamar'],
-      ['🎤', 'Swiftie', 'Have a Taylor Swift album.', 'taylor swift'],
-      ['📻', 'OK Computer', 'Have a Radiohead album.', 'radiohead'],
-      ['🌈', 'Dark Side', 'Have a Pink Floyd album.', 'pink floyd'],
-      ['🎹', 'Blonde Ambition', 'Have a Frank Ocean album.', 'frank ocean'],
       // === ANIME — iconic series & moments ===
       ['⚔️', 'Dedicate Your Heart', 'Have Attack on Titan.', 'attack on titan', 'shingeki no kyojin'],
       ['🔥', 'Super Saiyan', 'Have a Dragon Ball entry.', 'dragon ball', 'dbz', 'dragon ball z', 'dragon ball super'],
@@ -13084,8 +12888,6 @@ CRITICAL OUTPUT RULES:
     document.getElementById('editSeasons').value = (typeof game.totalSeasons === 'number') ? game.totalSeasons : '';
     document.getElementById('editAuthor').value = game.author || '';
     document.getElementById('editPageCount').value = (typeof game.pageCount === 'number') ? game.pageCount : '';
-    document.getElementById('editArtist').value = game.artist || '';
-    document.getElementById('editAlbumType').value = game.albumType || 'album';
 
     // Platform checkboxes (for games)
     const checkboxes = document.querySelectorAll('#editPlatforms input[type="checkbox"]');
@@ -13318,8 +13120,6 @@ CRITICAL OUTPUT RULES:
         if (typeof game.totalSeasons === 'number') document.getElementById('editSeasons').value = game.totalSeasons;
         if (game.author !== undefined) document.getElementById('editAuthor').value = game.author || '';
         if (typeof game.pageCount === 'number') document.getElementById('editPageCount').value = game.pageCount;
-        if (game.artist !== undefined) document.getElementById('editArtist').value = game.artist || '';
-        if (game.albumType) document.getElementById('editAlbumType').value = game.albumType;
         // Auto-switch to the Edit Fields tab so the user sees the refreshed data
         setTimeout(() => switchModalTab('edit'), 800);
       } else {
@@ -13363,8 +13163,6 @@ CRITICAL OUTPUT RULES:
         if (typeof game.totalSeasons === 'number') document.getElementById('editSeasons').value = game.totalSeasons;
         if (game.author !== undefined) document.getElementById('editAuthor').value = game.author || '';
         if (typeof game.pageCount === 'number') document.getElementById('editPageCount').value = game.pageCount;
-        if (game.artist !== undefined) document.getElementById('editArtist').value = game.artist || '';
-        if (game.albumType) document.getElementById('editAlbumType').value = game.albumType;
         setTimeout(() => switchModalTab('edit'), 800);
       } else {
         statusEl.className = 'refetch-status error';
@@ -13474,18 +13272,6 @@ CRITICAL OUTPUT RULES:
       if (authorVal) game.author = authorVal; else delete game.author;
       const pageVal = parseInt(document.getElementById('editPageCount').value);
       if (pageVal > 0 && pageVal < 50000) game.pageCount = pageVal; else delete game.pageCount;
-    } else if (game.mediaType === 'album') {
-      // Albums
-      delete game.platforms;
-      delete game.rtScore;
-      delete game.imdbRating;
-      delete game.totalSeasons;
-      delete game.seasons;
-      delete game.author;
-      delete game.pageCount;
-      const artistVal = document.getElementById('editArtist').value.trim();
-      if (artistVal) game.artist = artistVal; else delete game.artist;
-      game.albumType = document.getElementById('editAlbumType').value || 'album';
     }
 
     game.summary = document.getElementById('editSummary').value.trim();
@@ -14026,12 +13812,10 @@ CRITICAL OUTPUT RULES:
     const gSrc = document.getElementById('gamesSourceSelect').value;
     const mSrc = document.getElementById('moviesSourceSelect').value;
     const bSrc = document.getElementById('booksSourceSelect').value;
-    const muSrc = document.getElementById('musicSourceSelect').value;
     const active = new Set();
     if (gSrc !== 'none') active.add(gSrc);
     if (mSrc !== 'none') active.add(mSrc);
     if (bSrc !== 'none') active.add(bSrc);
-    if (muSrc !== 'none') active.add(muSrc);
     document.querySelectorAll('#setupNotes .source-help').forEach(el => {
       el.style.display = active.has(el.dataset.for) ? 'block' : 'none';
     });
@@ -14146,7 +13930,6 @@ CRITICAL OUTPUT RULES:
     document.getElementById('gamesSourceSelect').value = state.gamesSource || 'none';
     document.getElementById('moviesSourceSelect').value = state.moviesSource || 'none';
     document.getElementById('booksSourceSelect').value = state.booksSource || 'none';
-    document.getElementById('musicSourceSelect').value = state.musicSource || 'none';
     document.getElementById('defaultWatchSourceSelect').value = state.defaultWatchSource || 'omdb';
     document.getElementById('apiKeyInput').value = state.apiKey || '';
     updateSetupNotes();
@@ -14525,30 +14308,6 @@ CRITICAL OUTPUT RULES:
   // IMMEDIATE RATING MODAL
   // ================================================================
   let _rateNowGameId = null;
-  function openRateNowModal(game) {
-    if (!game) return;
-    _rateNowGameId = game.id;
-    const cover = document.getElementById('rateNowCover');
-    const titleEl = document.getElementById('rateNowTitle');
-    const grid = document.getElementById('rateNowGrid');
-    if (!cover || !titleEl || !grid) return;
-    const icon = game.mediaType==='movie'?'🎬':game.mediaType==='tv'?'📺':game.mediaType==='book'?'📚':game.mediaType==='album'?'💿':'🎮';
-    cover.style.backgroundImage = game.coverUrl ? `url('${game.coverUrl}')` : '';
-    cover.textContent = game.coverUrl ? '' : icon;
-    titleEl.textContent = game.title || '';
-    grid.innerHTML = [1,2,3,4,5,6,7,8,9,10].map(n =>
-      `<button class="rate-now-btn" data-rating="${n}">${n}</button>`
-    ).join('');
-    grid.querySelectorAll('.rate-now-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const g = (state.games||[]).find(x => x.id === _rateNowGameId);
-        if (g) { g.rating = parseInt(btn.dataset.rating); g.updatedAt = Date.now(); await saveState(); render(); }
-        closeRateNowModal();
-        showToast(`Rated ${g?.title||''}: ${btn.dataset.rating}/10 ⭐`);
-      });
-    });
-    document.getElementById('rateNowBackdrop').classList.add('show');
-  }
   function closeRateNowModal() {
     document.getElementById('rateNowBackdrop').classList.remove('show');
     _rateNowGameId = null;
@@ -14915,7 +14674,6 @@ CRITICAL OUTPUT RULES:
   document.getElementById('gamesSourceSelect').addEventListener('change', updateSetupNotes);
   document.getElementById('moviesSourceSelect').addEventListener('change', updateSetupNotes);
   document.getElementById('booksSourceSelect').addEventListener('change', updateSetupNotes);
-  document.getElementById('musicSourceSelect').addEventListener('change', updateSetupNotes);
 
   // Items-per-group change: save immediately, clear per-group overrides (they don't
   // make sense after the base changes), and re-render so the new cap takes effect.
@@ -15092,7 +14850,7 @@ CRITICAL OUTPUT RULES:
         notesEl.style.display = isOpen ? 'none' : '';
         btn.textContent = isOpen ? 'Setup ›' : 'Setup ▾';
         if (!isOpen) {
-          const selectId = key === 'games' ? 'gamesSourceSelect' : key === 'movies' ? 'moviesSourceSelect' : key === 'books' ? 'booksSourceSelect' : 'musicSourceSelect';
+          const selectId = key === 'games' ? 'gamesSourceSelect' : key === 'movies' ? 'moviesSourceSelect' : 'booksSourceSelect';
           const sel = document.getElementById(selectId);
           const currentSource = sel ? sel.value : '';
           notesEl.querySelectorAll('.source-help').forEach(h => {
@@ -15101,7 +14859,7 @@ CRITICAL OUTPUT RULES:
         }
       });
     });
-    [['gamesSourceSelect','setupNotesGames'],['moviesSourceSelect','setupNotesMovies'],['booksSourceSelect','setupNotesBooks'],['musicSourceSelect','setupNotesMusic']].forEach(([selId, notesId]) => {
+    [['gamesSourceSelect','setupNotesGames'],['moviesSourceSelect','setupNotesMovies'],['booksSourceSelect','setupNotesBooks']].forEach(([selId, notesId]) => {
       const sel = document.getElementById(selId);
       const notes = document.getElementById(notesId);
       if (sel && notes) {
@@ -15148,20 +14906,18 @@ CRITICAL OUTPUT RULES:
     const gamesSrc = document.getElementById('gamesSourceSelect')?.value || state.gamesSource;
     const moviesSrc = document.getElementById('moviesSourceSelect')?.value || state.moviesSource;
     const booksSrc = document.getElementById('booksSourceSelect')?.value || state.booksSource;
-    const musicSrc = document.getElementById('musicSourceSelect')?.value || state.musicSource;
     const watchSrc = document.getElementById('defaultWatchSourceSelect')?.value || state.defaultWatchSource;
     const apiKey = document.getElementById('apiKeyInput')?.value.trim() || '';
     state.gamesSource = gamesSrc; state.moviesSource = moviesSrc;
-    state.booksSource = booksSrc; state.musicSource = musicSrc;
+    state.booksSource = booksSrc;
     state.defaultWatchSource = watchSrc; state.apiKey = apiKey;
     await saveSetting('games_source', gamesSrc);
     await saveSetting('movies_source', moviesSrc);
     await saveSetting('books_source', booksSrc);
-    await saveSetting('music_source', musicSrc);
     await saveSetting('default_watch_source', watchSrc);
     if (apiKey) await saveSetting('api_key', apiKey);
   }
-  ['gamesSourceSelect','moviesSourceSelect','booksSourceSelect','musicSourceSelect','defaultWatchSourceSelect'].forEach(id => {
+  ['gamesSourceSelect','moviesSourceSelect','booksSourceSelect','defaultWatchSourceSelect'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', saveSourceSettings);
   });
   document.getElementById('apiKeyInput')?.addEventListener('blur', saveSourceSettings);
