@@ -1,2 +1,2 @@
 // Change this one line for every release.
-self.APP_VERSION = 'v119';
+self.APP_VERSION = 'v120';
