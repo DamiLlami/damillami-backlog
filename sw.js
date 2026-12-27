@@ -2,7 +2,7 @@
 // Caches the app shell so it works offline after first visit.
 // Bump APP_VERSION on every release to force installed PWAs to update.
 
-const APP_VERSION = 'v118.7';
+const APP_VERSION = 'v118.8';
 
 const CACHE_NAME = `dami-media-book-${APP_VERSION}`;
 
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './',
   './index.html',
   `./styles.css?v=${APP_VERSION.slice(1)}`,
+  `./cards.js?v=${APP_VERSION.slice(1)}`,
   `./detailed-add.js?v=${APP_VERSION.slice(1)}`,
   `./admin.js?v=${APP_VERSION.slice(1)}`,
   `./backup.js?v=${APP_VERSION.slice(1)}`,
