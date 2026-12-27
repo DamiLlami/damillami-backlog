@@ -10386,6 +10386,9 @@
   .grid-view .card .card-meta { display: none; }
   .grid-view .card .card-title { font-size: 12px; line-height: 1.3; text-align: center; overflow: hidden;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+  .card:not(.in-sheet) { content-visibility: auto; contain-intrinsic-size: auto 90px; animation: none; }
+  .grid-view .card:not(.in-sheet) { contain-intrinsic-size: auto 220px; }
 </style>
 </head>
 <body>
@@ -11987,7 +11990,7 @@
 <script>
   // Single source of truth for the app version — referenced by the update checker
   // and anywhere else in the page that needs to know the running version.
-  const APP_VERSION = 'v118.2';
+  const APP_VERSION = 'v118.3';
 
   // ============================================================
   // ERROR VISIBILITY — catch errors that would otherwise vanish silently.
@@ -13628,7 +13631,7 @@
 
   // Undo: compare against what was last on screen, so every status change and
   // delete is covered no matter which button caused it.
-  let undoBase = null, undoTimer;
+  let undoBase = null, undoTimer, searchRender = false;
   function undoSig(g) {
     return JSON.stringify([g.status, g.title, g.rating || 0, g.notes || '', g.completedAt || 0,
       g.currentEpisode || 0, g.currentPage || 0, g.hoursPlayed || 0,
@@ -14332,7 +14335,7 @@
 
   function renderAll() {
     purgeAlbums();
-    setUndoBase();
+    if (!searchRender) setUndoBase();
     // Milestone detection: check if completions crossed a milestone boundary
     const currentCompletions = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
     if (_lastKnownCompletions >= 0 && currentCompletions > _lastKnownCompletions) {
@@ -17547,17 +17550,33 @@ Return ONLY the JSON object, nothing else.`;
     if (title.length >= 2) findTimer = setTimeout(() => searchAll(title, run), 500);
   }
 
-  async function searchAll(title, run) {
-    const found = await Promise.allSettled(KINDS.map(([k]) => Promise.resolve(fetchCandidates(title, k))));
-    if (run !== findRun) return;
+  const findCache = new Map();
+  function searchAll(title, run) {
     const box = document.getElementById('findList');
     box.textContent = '';
-    KINDS.forEach(([k, name], i) => (found[i].value || []).slice(0, 2).forEach(c => box.appendChild(findRow(c, k, name))));
+    const status = document.createElement('div');
+    status.textContent = 'Searching…';
+    const groups = KINDS.map(() => document.createElement('div'));
+    groups.forEach(g => g.style.display = 'contents');
     const manual = document.createElement('div');
     manual.className = 'find-manual';
     manual.append(`Not listed? Add “${title}” as typed:`);
     KINDS.forEach(([k, name]) => manual.appendChild(findButton(name, () => chooseStatus(manual, 'manual', k))));
-    box.appendChild(manual);
+    box.append(status, ...groups, manual);
+
+    let waiting = KINDS.length;
+    KINDS.forEach(async ([k, name], n) => {
+      const key = k + '|' + title.toLowerCase();
+      try {
+        const hits = findCache.get(key) || await fetchCandidates(title, k) || [];
+        if (hits.length) findCache.set(key, hits);
+        if (run === findRun) hits.slice(0, 2).forEach(c => groups[n].appendChild(findRow(c, k, name)));
+      } catch (e) {
+        console.warn('Search failed for ' + k, e);
+      } finally {
+        if (--waiting === 0) status.remove();
+      }
+    });
   }
 
   function findButton(text, onClick) {
@@ -24029,7 +24048,8 @@ CRITICAL OUTPUT RULES:
     if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
       state.searchQuery = val.trim();
-      render();
+      searchRender = true;
+      try { render(); } finally { searchRender = false; }
     }, 150);
   });
 
