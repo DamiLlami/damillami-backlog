@@ -76,6 +76,11 @@
       ${check('hideStats', 'Hide stats')}
       ${check('hideContinue', 'Hide Continue row')}
       ${check('addFirst', 'Put search above Continue')}
+      <div class="cz-presets">
+        <strong>Saved presets</strong>
+        <label><input type="text" id="czName" maxlength="24" placeholder="Name this look" aria-label="Preset name"><button type="button" id="czSave">Save</button></label>
+        <div id="czList"></div>
+      </div>
       <button type="button" id="czReset">Reset customizations</button>`;
     panel.appendChild(box);
 
@@ -91,8 +96,54 @@
         else i.value = cfg[i.dataset.key] || (i.tagName === 'SELECT' ? i.options[0].value : '');
       });
       contrast();
+      listPresets();
     };
+
+    // A preset is a copy of every option above, stored beside the current ones
+    const copy = o => JSON.parse(JSON.stringify(o));
+    const look = () => { const { presets, ...rest } = cfg; return copy(rest); };
+    function listPresets() {
+      const list = box.querySelector('#czList');
+      list.textContent = '';
+      (cfg.presets || []).forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'cz-preset';
+        const name = document.createElement('span');
+        name.textContent = p.name;
+        const button = (text, onClick) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = text;
+          b.setAttribute('aria-label', `${text} ${p.name}`);
+          b.onclick = onClick;
+          return b;
+        };
+        row.append(name, button('Apply', () => {
+          cfg = { ...copy(p.look), colors: copy(p.look.colors || {}), presets: cfg.presets };
+          save();
+          fill();
+        }), button('Delete', e => {
+          // Second tap confirms
+          if (e.target.textContent !== 'Confirm') { e.target.textContent = 'Confirm'; return; }
+          cfg.presets.splice(i, 1);
+          save();
+          listPresets();
+        }));
+        list.appendChild(row);
+      });
+    }
     box.addEventListener('toggle', fill);
+    box.querySelector('#czSave').addEventListener('click', () => {
+      const input = box.querySelector('#czName');
+      cfg.presets = cfg.presets || [];
+      const name = input.value.trim() || `Preset ${cfg.presets.length + 1}`;
+      const same = cfg.presets.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (same) same.look = look();
+      else cfg.presets.push({ name, look: look() });
+      input.value = '';
+      save();
+      listPresets();
+    });
     box.addEventListener('input', e => {
       const t = e.target;
       if (t.dataset.color) cfg.colors[t.dataset.color] = t.value;
@@ -102,7 +153,7 @@
     });
     box.querySelector('#czReset').addEventListener('click', () => {
       const followed = cfg.follow;
-      cfg = { colors: {} };
+      cfg = { colors: {}, presets: cfg.presets };
       if (followed) {
         let saved = 'amethyst';
         try { saved = localStorage.getItem('dami_theme') || saved; } catch (e) {}
