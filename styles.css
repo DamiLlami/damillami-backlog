@@ -951,7 +951,6 @@
     --border-strong: #5A2828;
   }
 
-
   /* ============================================================
      LIGHT THEMES — counterparts to the 11 dark themes above.
      Light themes invert the foundation: bright tinted bg, surfaces
@@ -1947,7 +1946,6 @@
     flex-shrink: 0;
   }
 
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html, body {
@@ -2802,13 +2800,7 @@
     gap: 8px;
   }
 
-  .add-hint {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: var(--text-faint);
-    text-transform: uppercase;
-  }
+  
 
   .add-bar input,
   .add-bar select {
@@ -2922,11 +2914,9 @@
   .split-btn.split-watch.tv-mode .watch-toggle .watch-toggle-off { display: inline; opacity: 1; }
 
   /* On narrow screens, let split-buttons wrap to multiple rows */
-  @media (max-width: 720px) {
-  }
+  
 
-  @media (max-width: 480px) {
-  }
+  
 
   .btn {
     background: var(--text);
@@ -3215,10 +3205,10 @@
     border: 1px solid;
   }
 
-  .media-badge.game  { color: var(--gold);   border-color: rgba(201, 164, 240, 0.35); background: rgba(201, 164, 240, 0.08); }
+  .media-badge.game { color: var(--gold);   border-color: rgba(201, 164, 240, 0.35); background: rgba(201, 164, 240, 0.08); }
   .media-badge.movie { color: var(--rose);   border-color: rgba(208, 143, 168, 0.4);  background: rgba(208, 143, 168, 0.10); }
-  .media-badge.tv    { color: var(--copper); border-color: rgba(224, 176, 116, 0.4);  background: rgba(224, 176, 116, 0.10); }
-  .media-badge.book  { color: #E8C28A;       border-color: rgba(232, 194, 138, 0.4);  background: rgba(232, 194, 138, 0.08); }
+  .media-badge.tv { color: var(--copper); border-color: rgba(224, 176, 116, 0.4);  background: rgba(224, 176, 116, 0.10); }
+  .media-badge.book { color: #E8C28A;       border-color: rgba(232, 194, 138, 0.4);  background: rgba(232, 194, 138, 0.08); }
   .media-badge.album { color: #8FB8E0;       border-color: rgba(143, 184, 224, 0.4);  background: rgba(143, 184, 224, 0.08); }
 
   /* "by Author" / "by Artist" tag — same vibe as genre but italic + warmer */
@@ -4359,36 +4349,21 @@
   }
 
   /* Hot Takes callout */
-  .hot-take-banner {
-    display: flex; align-items: flex-start; gap: 10px;
-    padding: 12px 16px; border-radius: 12px;
-    background: linear-gradient(135deg, rgba(220,80,60,0.1), rgba(255,140,40,0.05));
-    border: 1px solid rgba(220,80,60,0.2);
-  }
-  .hot-take-icon { font-size: 20px; flex: 0 0 auto; }
-  .hot-take-text { font-size: 13px; color: var(--text); line-height: 1.5; flex: 1; }
-  .hot-take-text strong { color: var(--gold); }
-  .hot-take-text em { color: var(--copper); font-style: normal; }
-  .hot-take-count { font-size: 11px; color: var(--text-faint); }
-  .hot-take-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
-  .hot-take-verdict {
-    padding: 4px 10px; border-radius: 8px; font-size: 11px; cursor: pointer;
-    background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
-  }
-  .hot-take-verdict:hover { border-color: var(--gold-dim); }
-  .hot-take-verdict.active-agree { background: rgba(80,200,120,0.15); border-color: rgba(80,200,120,0.4); color: #50C878; }
-  .hot-take-verdict.active-disagree { background: rgba(220,80,60,0.12); border-color: rgba(220,80,60,0.3); color: #E85040; }
-  .hot-take-see-all {
-    margin-left: auto; padding: 4px 10px; border-radius: 8px; font-size: 11px; cursor: pointer;
-    background: none; border: none; color: var(--gold); font-family: 'JetBrains Mono', monospace;
-  }
-  .hot-take-see-all:hover { text-decoration: underline; }
-  .hot-take-reverse {
-    margin-top: 8px; font-size: 11px; color: var(--text-faint);
-    padding: 5px 10px; border-radius: 8px; background: rgba(168,169,173,0.08);
-    border: 1px solid rgba(168,169,173,0.15);
-  }
-  .hot-take-reverse strong { color: var(--text-muted); }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   /* Hot takes full list */
   .ht-row {
@@ -5301,11 +5276,7 @@
   }
 
   /* Smart pick-up card */
-  .pickup-card {
-    background: linear-gradient(135deg, rgba(201,164,240,0.08), rgba(95,191,168,0.04));
-    border: 1px solid var(--border-strong); border-radius: 14px;
-    padding: 16px;
-  }
+  
   .pickup-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .pickup-icon { font-size: 20px; }
   .pickup-prompt {
@@ -6889,11 +6860,11 @@
     font-size: 9px;
     margin-right: 6px;
   }
-  .debug-line.debug-info    { color: var(--text-muted); }
-  .debug-line.debug-step    { color: var(--gold); }
+  .debug-line.debug-info { color: var(--text-muted); }
+  .debug-line.debug-step { color: var(--gold); }
   .debug-line.debug-success { color: #95D5B2; }
-  .debug-line.debug-warn    { color: #F2C94C; }
-  .debug-line.debug-error   { color: #E89090; }
+  .debug-line.debug-warn { color: #F2C94C; }
+  .debug-line.debug-error { color: #E89090; }
   .debug-line.debug-data {
     color: var(--text-faint);
     background: rgba(0,0,0,0.2);
@@ -7183,47 +7154,30 @@
   /* ============================================================
      QUICK MODE FAB
   ============================================================ */
-  .quick-fab {
-    position: fixed; bottom: 14px; right: 16px; z-index: 1050;
-    width: 44px; height: 44px; border-radius: 50%;
-    background: var(--copper); border: none; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
-    transition: transform 0.15s, background 0.15s;
-  }
-  .quick-fab:hover { background: var(--gold); transform: scale(1.06); }
-  .quick-fab:active { transform: scale(0.97); }
-  .quick-fab-icon { font-size: 18px; color: var(--bg); line-height: 1; }
+  
+  
+  
+  
 
   /* ============================================================
      QUICK MODE SHEETS
   ============================================================ */
-  .quick-sheet-backdrop {
-    position: fixed; inset: 0; z-index: 1080;
-    background: rgba(0,0,0,0.5);
-    display: flex; align-items: flex-end; justify-content: center;
-    opacity: 0; pointer-events: none; transition: opacity 0.2s;
-  }
-  .quick-sheet-backdrop.show { opacity: 1; pointer-events: all; }
-  .quick-sheet {
-    width: 100%; max-width: 540px; background: var(--bg);
-    border-radius: 20px 20px 0 0; border: 1px solid var(--border); border-bottom: none;
-    padding: 12px 20px 40px;
-    transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
-  }
-  .quick-sheet-backdrop.show .quick-sheet { transform: translateY(0); }
-  .quick-sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 14px; }
-  .quick-sheet-title { font-family: 'Fraunces', Georgia, serif; font-size: 18px; color: var(--text); margin-bottom: 16px; }
-  .quick-sheet-actions { display: flex; flex-direction: column; gap: 8px; }
+  
+  
+  
+  
+  
+  
+  
   .quick-action-btn {
     display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px;
     background: var(--surface); border: 1px solid var(--border); cursor: pointer;
     text-align: left; width: 100%; transition: border-color 0.12s, background 0.12s;
   }
   .quick-action-btn:hover { border-color: var(--copper); background: var(--bg-elevated); }
-  .qa-icon { font-size: 20px; flex: 0 0 28px; text-align: center; color: var(--copper); font-weight: 700; }
-  .qa-label { font-size: 15px; color: var(--text); font-weight: 500; display: block; }
-  .qa-desc { font-size: 11px; color: var(--text-faint); display: block; margin-top: 1px; }
+  
+  
+  
   .quick-add-input {
     width: 100%; padding: 12px 14px; font-size: 15px;
     background: var(--surface); border: 1px solid var(--border);
@@ -7306,7 +7260,7 @@
   /* ============================================================
      NEW ADD BAR — single line
   ============================================================ */
-.add-type-wrap, .add-status-wrap { flex: 0 0 auto; }
+
   .add-type-select, .add-status-select {
     padding: 9px 8px; border-radius: 10px; font-size: 13px;
     background: var(--surface); border: 1px solid var(--border);
@@ -7470,7 +7424,7 @@
 
   /* ---- Add bar — styled dropdowns with character ---- */
   .add-bar { display: flex; flex-direction: column; gap: 8px; }
-  .add-dropdowns-row { display: flex; gap: 8px; width: 100%; }
+  
   .add-select {
     flex: 1; padding: 10px 28px 10px 12px;
     border-radius: 10px; font-size: 13px; font-weight: 500;
@@ -7486,30 +7440,24 @@
   .add-select:focus { outline: none; box-shadow: 0 0 0 3px rgba(224,176,116,0.18); }
   /* Type select — accent shifts per selected value via JS class */
   #addTypeSelect { border-color: var(--copper); }
-  #addTypeSelect.type-game  { border-color: #9B59B6; background-color: rgba(155,89,182,0.08); }
+  #addTypeSelect.type-game { border-color: #9B59B6; background-color: rgba(155,89,182,0.08); }
   #addTypeSelect.type-movie { border-color: #E74C3C; background-color: rgba(231,76,60,0.08); }
-  #addTypeSelect.type-tv    { border-color: #3498DB; background-color: rgba(52,152,219,0.08); }
-  #addTypeSelect.type-book  { border-color: #27AE60; background-color: rgba(39,174,96,0.08); }
+  #addTypeSelect.type-tv { border-color: #3498DB; background-color: rgba(52,152,219,0.08); }
+  #addTypeSelect.type-book { border-color: #27AE60; background-color: rgba(39,174,96,0.08); }
   #addTypeSelect.type-album { border-color: #F39C12; background-color: rgba(243,156,18,0.08); }
   /* Status select — accent per status */
   #addStatusSelect { border-color: var(--border-strong); }
-  #addStatusSelect.status-backlog     { border-color: var(--text-faint); background-color: var(--bg-elevated); }
+  #addStatusSelect.status-backlog { border-color: var(--text-faint); background-color: var(--bg-elevated); }
   #addStatusSelect.status-in-progress { border-color: #3498DB; background-color: rgba(52,152,219,0.08); }
-  #addStatusSelect.status-played      { border-color: #27AE60; background-color: rgba(39,174,96,0.08); }
-  #addStatusSelect.status-dnf         { border-color: #8B0000; background-color: rgba(139,0,0,0.08); }
+  #addStatusSelect.status-played { border-color: #27AE60; background-color: rgba(39,174,96,0.08); }
+  #addStatusSelect.status-dnf { border-color: #8B0000; background-color: rgba(139,0,0,0.08); }
 
   .add-title-row { display: flex; gap: 8px; align-items: stretch; }
   .add-title-row .add-title-input { flex: 1; min-width: 0; width: auto; }
-  .add-go-btn {
-    flex: 0 0 auto; padding: 0 18px; border-radius: 10px; border: none;
-    background: var(--copper); color: var(--bg);
-    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
-    letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
-    transition: background 0.15s, transform 0.1s, opacity 0.15s;
-  }
-  .add-go-btn:hover { background: var(--gold); }
-  .add-go-btn:active { transform: scale(0.97); }
-  .add-go-btn:disabled { opacity: 0.5; cursor: default; }
+  
+  
+  
+  
   .add-title-input {
     width: 100%; box-sizing: border-box;
     padding: 10px 14px; border-radius: 10px; font-size: 14px;
@@ -8062,8 +8010,6 @@
 .admin-refresh-btn:hover {
     color: var(--gold);
     border-color: var(--gold-dim);
-  }
-@media (max-width: 560px) {
   }
 
   .admin-gen-row input {
@@ -8681,50 +8627,14 @@
      Hidden by default; shown only for admins (via JS at signed-in time).
      The slime SVG uses `currentColor` for its body fill so we can theme it
      globally just by setting `color` on the parent. */
-  .slime-fab {
-    position: fixed;
-    right: 16px;
-    bottom: 80px;
-    z-index: 50;
-    display: none; /* JS reveals for admin */
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px 6px 6px;
-    background: linear-gradient(135deg, rgba(201, 164, 240, 0.15) 0%, rgba(224, 176, 116, 0.15) 100%);
-    border: 1px solid var(--gold-dim);
-    border-radius: 999px;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 0 rgba(201, 164, 240, 0.4);
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    color: var(--gold);
-    font-family: 'Fraunces', serif;
-    font-style: italic;
-    font-size: 14px;
-    color: var(--text);
-  }
-  body.signed-in.is-admin .slime-fab { display: inline-flex; }
+  
+  
 
-  .slime-fab:hover {
-    transform: scale(1.06);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 0 8px rgba(201, 164, 240, 0.12);
-  }
-  .slime-fab:active { transform: scale(0.98); }
+  
+  
 
-  .slime-fab-svg-wrap {
-    width: 44px;
-    height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--gold); /* feeds the slime body fill via currentColor */
-    animation: slimeBob 2.4s ease-in-out infinite;
-  }
-  .slime-fab-label {
-    color: var(--text);
-    letter-spacing: 0.02em;
-  }
+  
+  
 
   @keyframes slimeBob {
     0%, 100% { transform: translateY(0) scaleY(1); }
@@ -8733,21 +8643,14 @@
     75% { transform: translateY(1px) scaleY(1.02); }
   }
 
-  .slime-svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-  .slime-svg-large {
-    width: 80px;
-    height: 80px;
-  }
+  
+  
 
   /* When thinking, the slime wobbles more dramatically + eyes drift up */
-  .slime-avatar.thinking .slime-svg { animation: slimeThink 1.2s ease-in-out infinite; }
-  .slime-avatar.thinking .slime-eye-left  { transform: translate(0.5px, -1px); }
-  .slime-avatar.thinking .slime-eye-right { transform: translate(0.5px, -1px); }
-  .slime-avatar.thinking .slime-mouth { d: path("M 27 44 Q 32 43 37 44"); }
+  
+  
+  
+  
 
   @keyframes slimeThink {
     0%, 100% { transform: scale(1, 1); }
@@ -8756,7 +8659,7 @@
     75% { transform: scale(1.03, 0.97); }
   }
 
-  .slime-avatar.happy .slime-svg { animation: slimeHappy 0.5s ease-out; }
+  
   @keyframes slimeHappy {
     0% { transform: scale(1); }
     40% { transform: scale(1.12, 0.88); }
@@ -8765,51 +8668,17 @@
   }
 
   /* --- Slime modal --- */
-  .slime-modal {
-    max-width: 580px;
-  }
+  
 
-  .slime-modal-header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 18px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--border);
-  }
+  
 
-  .slime-avatar {
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
-    color: var(--gold);
-    background: linear-gradient(135deg, rgba(201, 164, 240, 0.12) 0%, rgba(224, 176, 116, 0.08) 100%);
-    border-radius: 50%;
-    padding: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: slimeBob 2.4s ease-in-out infinite;
-  }
+  
 
-  .slime-header-text {
-    flex: 1;
-    min-width: 0;
-  }
+  
 
-  .slime-title {
-    margin: 0;
-    font-family: 'Fraunces', serif;
-    font-style: italic;
-    font-size: 22px;
-    color: var(--text);
-  }
+  
 
-  .slime-subtitle {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 2px;
-  }
+  
 
   .slime-close {
     background: transparent;
@@ -8829,191 +8698,53 @@
   }
 
   /* --- Quick-prompt buttons --- */
-  .slime-prompts {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+  
 
-  .slime-prompt-btn {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 12px 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.12s;
-    font-family: inherit;
-  }
-  .slime-prompt-btn:hover {
-    border-color: var(--gold-dim);
-    background: var(--bg-elevated);
-  }
+  
+  
 
-  .slime-prompt-icon {
-    font-size: 22px;
-    line-height: 1;
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
+  
 
-  .slime-prompt-label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    flex: 1;
-  }
-  .slime-prompt-label strong {
-    font-family: 'Fraunces', serif;
-    font-style: italic;
-    font-weight: 500;
-    font-size: 15px;
-    color: var(--text);
-  }
-  .slime-prompt-label span {
-    font-size: 11px;
-    color: var(--text-faint);
-    line-height: 1.4;
-  }
+  
+  
+  
 
-  .slime-custom-input-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 6px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-  }
+  
 
-  .slime-custom-input-row input {
-    flex: 1;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 10px 14px;
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 13px;
-    min-width: 0;
-  }
-  .slime-custom-input-row input:focus {
-    outline: none;
-    border-color: var(--gold-dim);
-  }
+  
+  
 
-  .slime-send-btn {
-    background: var(--gold);
-    border: none;
-    color: var(--bg);
-    width: 40px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 18px;
-    font-weight: 700;
-    transition: all 0.15s;
-  }
-  .slime-send-btn:hover {
-    background: var(--copper);
-    transform: scale(1.04);
-  }
-  .slime-send-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
-  }
+  
+  
+  
 
   /* --- Response area --- */
-  .slime-response-content {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--gold);
-    border-radius: 8px;
-    padding: 14px 16px;
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--text);
-    margin-bottom: 14px;
-    /* Style the markdown-ish bits the model usually returns */
-    white-space: pre-wrap;
-    word-wrap: break-word;
-  }
-  .slime-response-content strong { color: var(--gold); }
-  .slime-response-content em { color: var(--copper); font-style: italic; }
-  .slime-response-content ul,
-  .slime-response-content ol { padding-left: 22px; margin: 6px 0; }
-  .slime-response-content li { margin: 4px 0; }
+  
+  
+  
+  
+  
 
-  .slime-response-actions {
-    display: flex;
-    gap: 8px;
-  }
+  
 
   /* --- Loading state --- */
-  .slime-loading {
-    text-align: center;
-    padding: 24px 16px;
-  }
-  .slime-loading-text {
-    color: var(--text-muted);
-    font-family: 'Fraunces', serif;
-    font-style: italic;
-    font-size: 14px;
-    margin-bottom: 14px;
-  }
-  .slime-loading-dots {
-    display: inline-flex;
-    gap: 6px;
-  }
-  .slime-loading-dots span {
-    width: 8px;
-    height: 8px;
-    background: var(--gold);
-    border-radius: 50%;
-    animation: slimeDot 1.2s ease-in-out infinite;
-  }
-  .slime-loading-dots span:nth-child(2) { animation-delay: 0.2s; }
-  .slime-loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  
+  
+  
+  
+  
+  
   @keyframes slimeDot {
     0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
     40% { opacity: 1; transform: scale(1.1); }
   }
 
   /* --- Error state --- */
-  .slime-error {
-    text-align: center;
-    padding: 20px 16px;
-  }
-  .slime-error-message {
-    background: rgba(220, 80, 80, 0.08);
-    border: 1px solid rgba(220, 80, 80, 0.3);
-    color: #E89090;
-    padding: 12px 14px;
-    border-radius: 8px;
-    font-size: 13px;
-    line-height: 1.5;
-    margin-bottom: 14px;
-  }
+  
+  
 
   /* --- Mobile adjustments --- */
-  @media (max-width: 560px) {
-    .slime-fab {
-      right: 12px;
-      padding: 5px 12px 5px 5px;
-      font-size: 12px;
-    }
-    /* Note: bottom position is set by the safe-area rule later in the stylesheet
-       (calc(120px + env(safe-area-inset-bottom))) which applies on all viewports. */
-    .slime-fab-svg-wrap { width: 36px; height: 36px; }
-    .slime-modal-header { gap: 10px; }
-    .slime-avatar { width: 56px; height: 56px; padding: 6px; }
-    .slime-title { font-size: 18px; }
-    .slime-prompt-icon { font-size: 18px; }
-    .slime-prompt-label strong { font-size: 14px; }
-  }
+  
   /* ===================================================== */
 
   .floating-actions-inner {
@@ -9166,9 +8897,7 @@
   body.signed-in .sync-indicator {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
-  body.signed-in.is-admin .slime-fab {
-    bottom: calc(120px + env(safe-area-inset-bottom, 0px));
-  }
+  
 
   /* ========================= PHONE BREAKPOINT ========================= */
   @media (max-width: 640px) {
@@ -9364,7 +9093,7 @@
   /* slightly taller tap target */
 
     /* Slime modal prompt cards a touch larger */
-    .slime-prompt-btn { padding: 14px; }
+    
 
     /* Settings panels: comfortable padding, inputs big enough not to zoom */
     .settings-panel label { font-size: 13px; }
@@ -10151,42 +9880,34 @@
   .wrapped-super-value { font-size: 14px; color: var(--text); margin-top: 2px; }
 
   /* ---- Quick add tiles ---- */
-  .qa-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
-  .qa-mode label { position: relative; cursor: pointer; }
-  .qa-mode input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .qa-mode b { display: block; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border-strong); font-weight: 500; }
-  .qa-mode input:checked + b { background: var(--copper); border-color: var(--copper); color: var(--bg); }
-  .qa-mode input:focus-visible + b, .qa-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  .qa-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .qa-tile { --kind: #9B59B6; display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; border-radius: 14px;
-    border: 2px solid var(--kind); background: color-mix(in srgb, var(--kind) 16%, var(--surface)); }
-  .qa-tile[data-kind="movie"] { --kind: #E74C3C; }
-  .qa-tile[data-kind="tv"] { --kind: #3498DB; }
-  .qa-tile[data-kind="book"] { --kind: #27AE60; }
-  .qa-tile[data-kind="album"] { --kind: #F39C12; }
-  .qa-tile.is-last { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 40%, transparent); }
-  .qa-name { display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: 13px; color: var(--text); }
-  .qa-icon { font-size: 26px; line-height: 1.3; }
-  .qa-btn { min-height: 40px; padding: 6px 4px; border-radius: 9px; border: 1px solid var(--kind); cursor: pointer;
-    font: 600 12px/1.2 inherit; font-family: inherit; color: var(--text); background: transparent; transition: background 0.15s, transform 0.1s; }
-  .qa-now, .has-title .qa-btn:hover { background: color-mix(in srgb, var(--kind) 45%, var(--surface)); }
-  .qa-btn:active { transform: scale(0.95); }
-  .qa-btn:disabled { opacity: 0.5; cursor: default; }
-  .qa-hint { margin: 0; font-size: 12px; text-align: center; color: var(--text); opacity: 0.75; overflow-wrap: anywhere; }
-  @media (max-width: 640px) {
-    .qa-grid { grid-template-columns: 1fr; gap: 6px; }
-    .qa-tile { display: grid; grid-template-columns: 1.1fr 1fr 1fr; align-items: center; padding: 6px; }
-    .qa-name { flex-direction: row; gap: 6px; }
-    .qa-icon { font-size: 20px; }
-    .qa-btn { min-height: 44px; }
-  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   /* Albums switched off for now */
-  [data-type="album"], [data-gfilter="album"], [data-btype="album"], [data-setup="music"], [data-da-type="album"],
+  
   .src-block:has(#musicSourceSelect), #setupNotesMusic { display: none !important; }
 
-  .qa-mode { justify-content: center; }
-  .qa-btn { font-size: 12px; }
+  
+  
   .finish-dialog { margin: auto; width: min(360px, calc(100vw - 24px)); padding: 18px; border-radius: 16px;
     border: 2px solid var(--copper); background: var(--bg-elevated); color: var(--text); }
   .finish-dialog::backdrop { background: rgba(0,0,0,0.65); }
@@ -10220,29 +9941,22 @@
   /* ---- Compact Add to Library ---- */
   #addForm.add-bar { padding: 10px; gap: 8px; }
   #addForm.add-bar::before { display: none; }
-  #addForm:not(.has-title) .qa-hint { display: none; }
-  #addForm .qa-grid { gap: 8px; }
-  #addForm .qa-tile { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 6px; border-radius: 12px; }
-  #addForm .qa-name { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 6px; }
-  #addForm .qa-icon { font-size: 16px; }
-  #addForm .qa-btn { min-height: 34px; }
+  
+  
+  
+  
+  
+  
   #addForm .detailed-add-btn { padding: 7px 12px; }
   @media (min-width: 900px) {
     #addForm.add-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
-    #addForm .qa-grid, #addForm .qa-hint { grid-column: 1 / -1; }
+    
     #addForm .add-title-row { order: -3; }
-    #addForm .qa-mode { order: -2; }
+    
     #addForm .add-actions-row { order: -1; }
   }
-  @media (min-width: 641px) and (max-width: 899px) {
-    #addForm .qa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 640px) {
-    #addForm .qa-grid { gap: 5px; }
-    #addForm .qa-tile { grid-template-columns: 1.1fr 1fr 1fr; padding: 4px; }
-    #addForm .qa-name { grid-column: auto; justify-content: flex-start; }
-    #addForm .qa-btn { min-height: 40px; }
-  }
+  
+  
 
   /* ---- Slim toolbar ---- */
   @media (min-width: 900px) {
@@ -10332,6 +10046,7 @@
     background: color-mix(in srgb, var(--kind) 45%, var(--surface)); }
   .now-dashboard { margin-bottom: 8px; padding-bottom: 8px; }
 
+  #addForm.add-bar::before { display: none; }
   #addForm.add-bar { flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 10px; margin-bottom: 8px; }
   #addForm .add-title-row { flex: 1 1 260px; display: flex; margin: 0; }
   #addForm #titleInput { flex: 1; width: 100%; min-height: 52px; font-size: 17px; }
