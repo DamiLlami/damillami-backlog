@@ -9,7 +9,7 @@ const CACHE_NAME = `dami-media-book-${APP_VERSION}`;
 
 const APP_SHELL = [
   './', './index.html', './version.js', './app.js', './styles.css', './cards.js',
-  './detailed-add.js', './admin.js', './backup.js', './manifest.json',
+  './detailed-add.js', './admin.js', './backup.js', './customize.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
