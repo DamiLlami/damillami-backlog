@@ -10303,7 +10303,7 @@
   .find-manual { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .card:not(.in-sheet) { cursor: pointer; }
   .card:not(.in-sheet) > :not(.card-top):not(.merge-checkbox), .card:not(.in-sheet) .card-actions { display: none !important; }
-  .detail-sheet { position: fixed; inset: 0; z-index: 900; display: none; align-items: flex-end; justify-content: center;
+  .detail-sheet { position: fixed; inset: 0; z-index: 150; display: none; align-items: flex-end; justify-content: center;
     background: rgba(0,0,0,0.65); }
   .detail-sheet.show { display: flex; }
   .detail-panel { width: min(560px, 100%); max-height: 88%; overflow-y: auto; box-sizing: border-box; padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));
