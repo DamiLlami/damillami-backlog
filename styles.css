@@ -10092,3 +10092,8 @@
 .cz-presets input { flex: 1; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
 .cz-preset { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .cz-preset span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.replay-tag { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--copper); }
+.replay-box { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text); }
+.replay-box button { align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--copper); background: transparent; color: var(--text); cursor: pointer; }
+.dupe-row { border-width: 2px; font-weight: 700; background: color-mix(in srgb, var(--copper) 18%, var(--surface)); }
+.find-row.owned small { color: var(--copper); font-weight: 700; opacity: 1; }
