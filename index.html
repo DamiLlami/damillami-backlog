@@ -345,8 +345,9 @@
     <div class="add-title-row">
       <input type="text" id="titleInput" class="add-title-input" placeholder="Search your library or add something" autocomplete="off" autocapitalize="words" enterkeyhint="done">
     </div>
-    <div class="find-list" id="findList" aria-live="polite"></div>
     <div class="dupe-list" id="dupeList" aria-live="polite"></div>
+    <div class="find-list" id="findList" aria-live="polite"></div>
+    
     <!-- Row 3: Detailed Add centered -->
     <div class="add-actions-row">
       <button type="button" class="detailed-add-btn" id="detailedAddBtn">
@@ -3248,7 +3249,7 @@
   let undoBase = null, undoTimer, searchRender = false;
   function undoSig(g) {
     return JSON.stringify([g.status, g.title, g.rating || 0, g.notes || '', g.completedAt || 0,
-      g.currentEpisode || 0, g.currentPage || 0, g.hoursPlayed || 0,
+      g.currentEpisode || 0, g.currentPage || 0, g.hoursPlayed || 0, (g.replays || []).length,
       (g.entries || []).map(e => [e.entryId, e.status, e.rating || 0]),
       (g.seasons || []).map(s => [s.number, !!s.watched, !!s.inProgress, s.rating || 0, s.completedAt || 0])]);
   }
@@ -3539,7 +3540,6 @@
           ${progText ? `<div class="pickup-progress">${progText}</div>` : ''}
           <div class="pickup-actions">
             ${done}
-            ${qf ? `<button class="now-quick-btn" data-quick-id="${g.id}" data-quick-field="${qf}" data-quick-amt="${qa}">${ql}</button>` : ''}
             <button class="now-quick-btn" data-journal-toggle="${g.id}" aria-label="Add a thought">💭</button>
           </div>
           <div class="journal-inline" id="journalInline_${g.id}" style="display:none;">
@@ -3743,7 +3743,7 @@
     const body = sheet.querySelector('.detail-body');
     body.textContent = '';
     const card = openCardId && document.querySelector(`.card[data-card-id="${CSS.escape(openCardId)}"]`);
-    if (card) { card.classList.add('in-sheet'); body.appendChild(card); }
+    if (card) { card.classList.add('in-sheet'); body.appendChild(card); addReplaySection(body); }
     else openCardId = null;
     sheet.classList.toggle('show', !!card);
   }
@@ -3758,8 +3758,58 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openCardId) closeDetail(); });
 
+  const REPLAY_WORD = { game: 'Replay', movie: 'Rewatch', tv: 'Rewatch', book: 'Reread' };
+  async function logReplay(item) {
+    const r = await askFinish(item.title, 0);
+    if (!r) return false;
+    (item.replays = item.replays || []).push({ at: r.completedAt, rating: r.rating });
+    if (r.rating) item.rating = r.rating;
+    item.updatedAt = Date.now();
+    await saveState();
+    render();
+    return true;
+  }
+
+  function decorateReplays() {
+    document.querySelectorAll('.card[data-card-id]').forEach(card => {
+      const g = state.games.find(x => x.id === card.dataset.cardId);
+      const host = card.querySelector('.card-content');
+      if (!g?.replays?.length || !host) return;
+      const tag = document.createElement('span');
+      tag.className = 'replay-tag';
+      tag.textContent = `↻ ${g.replays.length} ${REPLAY_WORD[g.mediaType || 'game'].toLowerCase()}${g.replays.length > 1 ? 's' : ''}`;
+      host.appendChild(tag);
+    });
+  }
+
+  // Button and dated history inside the details panel
+  function addReplaySection(body) {
+    const g = state.games.find(x => x.id === openCardId);
+    if (!g || (normalizeStatus(g.status) !== 'played' && !g.replays?.length)) return;
+    const box = document.createElement('div');
+    box.className = 'replay-box';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = `↻ Log a ${REPLAY_WORD[g.mediaType || 'game'].toLowerCase()}`;
+    btn.onclick = () => logReplay(g);
+    box.appendChild(btn);
+    const day = t => formatDateMMDDYYYY(t);
+    if (g.replays?.length) {
+      if (g.completedAt) box.append(Object.assign(document.createElement('div'), { textContent: `First finished ${day(g.completedAt)}` }));
+      g.replays.forEach(r => box.append(Object.assign(document.createElement('div'),
+        { textContent: `↻ ${day(r.at)}${r.rating ? ' · ' + r.rating + '/10' : ''}` })));
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.textContent = 'Remove latest';
+      undo.onclick = async () => { g.replays.pop(); g.updatedAt = Date.now(); await saveState(); render(); };
+      box.appendChild(undo);
+    }
+    body.appendChild(box);
+  }
+
   function render() {
     renderAll();
+    decorateReplays();
     showDetail();
   }
 
@@ -3999,11 +4049,15 @@
     const allInProgress = state.games.filter(g => normalizeStatus(g.status) === 'in-progress').length;
     const allPlayed = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
     document.getElementById('backlogCount').textContent = allBacklog;
-    document.getElementById('playedCount').textContent = allPlayed;
+    // Replays count as completions, and are labelled so the number is explainable
+    const allReplays = state.games.reduce((n, g) => n + (g.replays?.length || 0), 0);
+    document.getElementById('playedCount').textContent = allPlayed + allReplays;
+    const playedLabel = document.getElementById('playedCount').parentElement.querySelector('.stat-label');
+    if (playedLabel) playedLabel.textContent = allReplays ? `Completed · ${allReplays} replay${allReplays > 1 ? 's' : ''}` : 'Completed';
     // In Progress count stat — element may not exist on older deploys; guard
     const ipEl = document.getElementById('inProgressCount');
     if (ipEl) ipEl.textContent = allInProgress;
-    document.getElementById('totalCount').textContent = state.games.length;
+    document.getElementById('totalCount').textContent = state.games.length + allReplays;
 
     // Attach event listeners
     document.querySelectorAll('[data-action]').forEach(btn => {
@@ -5961,8 +6015,19 @@ Return ONLY the JSON object, nothing else.`;
       const label = document.createElement('span');
       const where = status === 'played' ? 'completed' : status === 'in-progress' ? 'in progress'
         : status === 'backlog' ? 'in your backlog' : status;
-      label.textContent = `${mediaTypeIcon(mt)} ${item.title} is already ${where}`;
+      label.textContent = `✓ ${mediaTypeIcon(mt)} ${item.title} is already ${where}`;
       row.appendChild(label);
+      if (status === 'played' && item === g) {
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.textContent = `Log ${REPLAY_WORD[mt].toLowerCase()}`;
+        again.onclick = async () => {
+          if (!await logReplay(g)) return;
+          document.getElementById('titleInput').value = '';
+          updateQuickAdd();
+        };
+        row.appendChild(again);
+      }
       if (status !== 'played') {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -6050,7 +6115,9 @@ Return ONLY the JSON object, nothing else.`;
     label.className = 'find-label';
     label.textContent = c.title;
     const meta = document.createElement('small');
-    meta.textContent = [name, c.year].filter(Boolean).join(' · ');
+    const owned = findDupes(c.title).find(d => d.exact && (d.g.mediaType || 'game') === kind);
+    meta.textContent = [owned ? '✓ In your library' : '', name, c.year].filter(Boolean).join(' · ');
+    row.classList.toggle('owned', !!owned);
     label.appendChild(meta);
     row.append(img, label, findButton('+ Backlog', () => quickAdd(c, kind, 'backlog')),
       findButton('More', () => chooseStatus(row, c, kind)));
@@ -13723,6 +13790,7 @@ CRITICAL OUTPUT RULES:
       addedAt: g.addedAt || Date.now(),
       completedAt: g.completedAt || undefined,
       startedAt: g.startedAt || undefined,
+      replays: Array.isArray(g.replays) ? g.replays.filter(r => r && typeof r.at === 'number') : undefined,
       // Book fields
       author: typeof g.author === 'string' && g.author.trim() ? g.author.trim() : undefined,
       pageCount: (typeof g.pageCount === 'number' && g.pageCount > 0) ? g.pageCount : undefined,
