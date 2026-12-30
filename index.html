@@ -3249,7 +3249,7 @@
   let undoBase = null, undoTimer, searchRender = false;
   function undoSig(g) {
     return JSON.stringify([g.status, g.title, g.rating || 0, g.notes || '', g.completedAt || 0,
-      g.currentEpisode || 0, g.currentPage || 0, g.hoursPlayed || 0, (g.replays || []).length,
+      g.currentEpisode || 0, g.currentPage || 0, g.hoursPlayed || 0, replaysOf(g).length,
       (g.entries || []).map(e => [e.entryId, e.status, e.rating || 0]),
       (g.seasons || []).map(s => [s.number, !!s.watched, !!s.inProgress, s.rating || 0, s.completedAt || 0])]);
   }
@@ -3759,12 +3759,12 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openCardId) closeDetail(); });
 
   const REPLAY_WORD = { game: 'Replay', movie: 'Rewatch', tv: 'Rewatch', book: 'Reread' };
-  async function logReplay(item) {
-    const r = await askFinish(item.title, 0);
+  async function logReplay(item, parent = item, name = item.title) {
+    const r = await askFinish(name, 0);
     if (!r) return false;
     (item.replays = item.replays || []).push({ at: r.completedAt, rating: r.rating });
     if (r.rating) item.rating = r.rating;
-    item.updatedAt = Date.now();
+    parent.updatedAt = Date.now();
     await saveState();
     render();
     return true;
@@ -3774,10 +3774,11 @@
     document.querySelectorAll('.card[data-card-id]').forEach(card => {
       const g = state.games.find(x => x.id === card.dataset.cardId);
       const host = card.querySelector('.card-content');
-      if (!g?.replays?.length || !host) return;
+      const count = g ? replaysOf(g).length : 0;
+      if (!count || !host) return;
       const tag = document.createElement('span');
       tag.className = 'replay-tag';
-      tag.textContent = `↻ ${g.replays.length} ${REPLAY_WORD[g.mediaType || 'game'].toLowerCase()}${g.replays.length > 1 ? 's' : ''}`;
+      tag.textContent = `↻ ${count} ${REPLAY_WORD[g.mediaType || 'game'].toLowerCase()}${count > 1 ? 's' : ''}`;
       host.appendChild(tag);
     });
   }
@@ -3785,7 +3786,8 @@
   // Button and dated history inside the details panel
   function addReplaySection(body) {
     const g = state.games.find(x => x.id === openCardId);
-    if (!g || (normalizeStatus(g.status) !== 'played' && !g.replays?.length)) return;
+    if (!g || (normalizeStatus(g.status) !== 'played' && !replaysOf(g).length
+      && !g.seasons?.some(x => x.watched) && !g.entries?.some(x => normalizeStatus(x.status) === 'played'))) return;
     const box = document.createElement('div');
     box.className = 'replay-box';
     const btn = document.createElement('button');
@@ -3794,6 +3796,29 @@
     btn.onclick = () => logReplay(g);
     box.appendChild(btn);
     const day = t => formatDateMMDDYYYY(t);
+    // Single seasons and single series entries
+    const parts = [...(g.seasons || []).filter(x => x.watched).map(x => [`Season ${x.number}`, x]),
+      ...(g.entries || []).filter(x => normalizeStatus(x.status) === 'played').map(x => [x.title, x])];
+    parts.forEach(([name, part]) => {
+      const row = document.createElement('div');
+      row.className = 'replay-part';
+      const label = document.createElement('span');
+      label.textContent = name + (part.replays?.length ? ` · ↻ ${part.replays.map(r => day(r.at)).join(', ')}` : '');
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.textContent = '↻ Log';
+      add.setAttribute('aria-label', `Log a repeat of ${name}`);
+      add.onclick = () => logReplay(part, g, `${g.title}: ${name}`);
+      row.append(label, add);
+      if (part.replays?.length) {
+        const drop = document.createElement('button');
+        drop.type = 'button';
+        drop.textContent = 'Remove latest';
+        drop.onclick = async () => { part.replays.pop(); g.updatedAt = Date.now(); await saveState(); render(); };
+        row.appendChild(drop);
+      }
+      box.appendChild(row);
+    });
     if (g.replays?.length) {
       if (g.completedAt) box.append(Object.assign(document.createElement('div'), { textContent: `First finished ${day(g.completedAt)}` }));
       g.replays.forEach(r => box.append(Object.assign(document.createElement('div'),
@@ -3807,8 +3832,49 @@
     body.appendChild(box);
   }
 
+  function renderPins() {
+    const dash = document.getElementById('nowDashboard');
+    dash.querySelector('.pin-list')?.remove();
+    const pins = state.games.filter(g => g.upNext && normalizeStatus(g.status) === 'backlog')
+      .sort((a, b) => (a.upNextAt || 0) - (b.upNextAt || 0));
+    if (!pins.length) return;
+    const list = document.createElement('ol');
+    list.className = 'pin-list';
+    list.setAttribute('aria-label', 'Pinned up next');
+    pins.forEach((g, i) => {
+      const row = document.createElement('li');
+      const button = (text, label, onClick) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.setAttribute('aria-label', label);
+        b.onclick = async e => { e.stopPropagation(); await onClick(); };
+        return b;
+      };
+      const change = async fn => { fn(); g.updatedAt = Date.now(); await saveState(); render(); };
+      row.append(button(`📌 ${mediaTypeIcon(g.mediaType || 'game')} ${g.title}`, `Open ${g.title}`, () => { openCardId = g.id; render(); }));
+      if (i) row.append(button('↑', `Move ${g.title} up`, async () => {
+        const other = pins[i - 1];
+        const mine = g.upNextAt || i + 1, theirs = other.upNextAt || i;
+        other.upNextAt = mine === theirs ? theirs + 1 : mine;
+        other.updatedAt = Date.now();
+        await change(() => { g.upNextAt = theirs; });
+      }));
+      row.append(button('Start', `Start ${g.title}`, () => change(() => {
+        g.statusHistory = g.statusHistory || [];
+        g.statusHistory.push({ from: g.status || 'backlog', to: 'in-progress', at: Date.now() });
+        g.status = 'in-progress';
+        g.startedAt = g.startedAt || Date.now();
+        delete g.upNext;
+      })), button('✕', `Unpin ${g.title}`, () => change(() => { delete g.upNext; })));
+      list.appendChild(row);
+    });
+    dash.appendChild(list);
+  }
+
   function render() {
     renderAll();
+    renderPins();
     decorateReplays();
     showDetail();
   }
@@ -4050,7 +4116,7 @@
     const allPlayed = state.games.filter(g => normalizeStatus(g.status) === 'played').length;
     document.getElementById('backlogCount').textContent = allBacklog;
     // Replays count as completions, and are labelled so the number is explainable
-    const allReplays = state.games.reduce((n, g) => n + (g.replays?.length || 0), 0);
+    const allReplays = state.games.reduce((n, g) => n + replaysOf(g).length, 0);
     document.getElementById('playedCount').textContent = allPlayed + allReplays;
     const playedLabel = document.getElementById('playedCount').parentElement.querySelector('.stat-label');
     if (playedLabel) playedLabel.textContent = allReplays ? `Completed · ${allReplays} replay${allReplays > 1 ? 's' : ''}` : 'Completed';
@@ -4441,25 +4507,12 @@
         render();
         showToast(`Removed "${game.title}" from Up Next`);
       } else {
-        // Toggling on — enforce one-per-media-type
-        const existing = state.games.find(g => g.upNext && (g.mediaType || 'game') === mt && g.id !== game.id);
-        if (existing) {
-          // Replace the existing one — confirm with user
-          existing.upNext = false;
-          game.upNext = true;
-          game.updatedAt = Date.now();
-          saveState();
-          renderNowDashboard();
-          render();
-          showToast(`⬆ Up Next: "${game.title}" (replaced "${existing.title}")`);
-        } else {
-          game.upNext = true;
-          game.updatedAt = Date.now();
-          saveState();
-          renderNowDashboard();
-          render();
-          showToast(`⬆ "${game.title}" flagged as Up Next`);
-        }
+        game.upNext = true;
+        game.upNextAt = Date.now();
+        game.updatedAt = Date.now();
+        saveState();
+        render();
+        showToast(`📌 Pinned "${game.title}"`);
       }
     }
   }
@@ -8314,7 +8367,8 @@ Return ONLY the JSON object, nothing else.`;
     const games = (state.games || []).filter(rangeFilter);
     const allGames = state.games || [];
     const total = games.length;
-    const completed = games.filter(g => normalizeStatus(g.status) === 'played').length;
+    const completed = games.filter(g => normalizeStatus(g.status) === 'played').length
+      + games.reduce((n, g) => n + replaysOf(g).length, 0);
     const inProgress = games.filter(g => normalizeStatus(g.status) === 'in-progress').length;
     const backlog = games.filter(g => normalizeStatus(g.status) === 'backlog').length;
     const rated = games.filter(g => typeof g.rating === 'number' && g.rating > 0);
@@ -9353,6 +9407,8 @@ CRITICAL OUTPUT RULES:
     const completed = state.games
       .filter(g => normalizeStatus(g.status) === 'played' && g.completedAt)
       .sort((a, b) => b.completedAt - a.completedAt);
+    completed.push(...replayItems(state.games || []));
+    completed.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
 
     const statsEl = document.getElementById('timelineStats');
     const bodyEl = document.getElementById('timelineBody');
@@ -12280,7 +12336,8 @@ CRITICAL OUTPUT RULES:
     const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const range = getWrappedRange(period, year);
     const inRange = (ts) => ts && ts >= range.start && ts <= range.end;
-    const completed = games.filter(g => inRange(g.completedAt));
+    const completed = games.filter(g => inRange(g.completedAt))
+      .concat(replayItems(games).filter(g => inRange(g.completedAt)));
     const added = games.filter(g => inRange(g.addedAt));
     const rated = completed.filter(g => typeof g.rating === 'number' && g.rating > 0);
     const avgRating = rated.length ? (rated.reduce((s, g) => s + g.rating, 0) / rated.length) : 0;
@@ -13707,6 +13764,18 @@ CRITICAL OUTPUT RULES:
     }));
   }
 
+  function cleanReplays(list) {
+    return Array.isArray(list) ? list.filter(r => r && typeof r.at === 'number') : undefined;
+  }
+  // Every repeat of a title, its seasons or its series entries
+  function replaysOf(g) {
+    return [g, ...(g.seasons || []), ...(g.entries || [])].flatMap(x => x.replays || []);
+  }
+  // Repeats shaped like finished items, for the date-based screens
+  function replayItems(games) {
+    return games.flatMap(g => replaysOf(g).map(r => ({ ...g, completedAt: r.at, rating: r.rating || g.rating })));
+  }
+
   function normalizeImported(g) {
     const validTypes = ['game', 'movie', 'tv', 'book', 'album'];
     const validAlbumTypes = ['album', 'ep', 'single', 'compilation', 'soundtrack', 'live'];
@@ -13719,6 +13788,7 @@ CRITICAL OUTPUT RULES:
           number: s.number,
           watched: !!s.watched,
           inProgress: !!s.inProgress && !s.watched,
+          replays: cleanReplays(s.replays),
           completedAt: s.completedAt || undefined,
           rating: (typeof s.rating === 'number' && s.rating >= 0 && s.rating <= 10) ? s.rating : undefined
         }));
@@ -13754,6 +13824,7 @@ CRITICAL OUTPUT RULES:
             rating: (typeof e.rating === 'number' && e.rating >= 0 && e.rating <= 10) ? e.rating : 0,
             notes: typeof e.notes === 'string' ? e.notes : '',
             completedAt: (typeof e.completedAt === 'number') ? e.completedAt : undefined,
+            replays: cleanReplays(e.replays),
             rtScore: (typeof e.rtScore === 'number') ? e.rtScore : undefined,
             imdbRating: (typeof e.imdbRating === 'number') ? e.imdbRating : undefined,
             sourceLabel: typeof e.sourceLabel === 'string' ? e.sourceLabel : undefined,
@@ -13790,7 +13861,9 @@ CRITICAL OUTPUT RULES:
       addedAt: g.addedAt || Date.now(),
       completedAt: g.completedAt || undefined,
       startedAt: g.startedAt || undefined,
-      replays: Array.isArray(g.replays) ? g.replays.filter(r => r && typeof r.at === 'number') : undefined,
+      replays: cleanReplays(g.replays),
+      upNext: g.upNext ? true : undefined,
+      upNextAt: g.upNextAt || undefined,
       // Book fields
       author: typeof g.author === 'string' && g.author.trim() ? g.author.trim() : undefined,
       pageCount: (typeof g.pageCount === 'number' && g.pageCount > 0) ? g.pageCount : undefined,
