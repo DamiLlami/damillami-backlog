@@ -581,7 +581,7 @@
                       data-action="toggle-up-next"
                       data-id="${g.id}"
                       data-media-type="${mediaType}"
-                      title="${g.upNext ? 'Remove from Up Next' : 'Flag as Up Next'}">
+                      title="${g.upNext ? 'Remove from Up Next' : 'Pin to Up Next'}">
                 ⬆
               </button>
             ` : ''}
@@ -918,4 +918,3 @@
     const s = totalSec % 60;
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
-
